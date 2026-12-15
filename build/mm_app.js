@@ -310,8 +310,9 @@ const MM_WHY = {
 };
 function mmFreeOf(F) {
   let verdict = MM_V2DB[F.v] || 'Need Manual Check', confidence = F.conf || 'Low', why = F.why || '';
-  if (confidence === 'Low') { if (verdict !== 'Need Manual Check') why = `Leaning ${verdict}: ${why}`; verdict = 'Need Manual Check'; }
-  if (confidence === 'High' && !['Links', 'Correction'].includes(F.src)) confidence = 'Medium';   // without the booking sites the free check is never fully sure
+  if (confidence === 'High' && !['Links', 'Correction'].includes(F.src)) confidence = 'Medium';
+  // only the last fallback of the rules (nothing points either way) stays undecided: the Full audit searches the booking sites
+  if (verdict === 'Different' && confidence === 'Low' && /^Not enough evidence/.test(why)) { verdict = 'Need Manual Check'; why = `Fast check could not decide (${why.replace(/^Not enough evidence for the same hotel \(?|\)$/g, '')}). Run the full audit.`; }   // without the booking sites the free check is never fully sure
   return { verdict, confidence, why, source: F.src || 'Rules' };
 }
 async function mmStartFree(reason, gen) {
@@ -340,7 +341,7 @@ function mmFreeHtml(R) {
     const vc = x.verdict === 'Different' ? 'v-diff' : x.verdict === 'Same' ? 'v-same' : 'v-unsure';
     return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(x.verdict)}</span><span class="conf conf-${esc(String(x.confidence).toLowerCase())}">Confidence: ${esc(x.confidence)}</span> <span class="mmtag${fast ? ' fast' : ''}">${fast ? 'Fast check' : 'Free check'}</span>
       <span class="sp"></span><button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${n}">✎ Correction</button></div>
-      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml([R.hs[p.i], R.hs[p.j]], x.verdict, x.confidence)}</div>`; }).join('') + (fast ? fullBtn(unsure) : '') + limits;
+      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml([R.hs[p.i], R.hs[p.j]], x.verdict, x.confidence)}${R.hs[p.i] && R.hs[p.j] ? mmSitesHtml(R, p, null) : ''}</div>`; }).join('') + (fast ? fullBtn(unsure) : '') + limits;
 }
 // ---------- Fast check (about 30 s): the audit rules + open web data in the browser, saved in history, not counted as a full audit ----------
 async function mmFastStart(R) {
@@ -373,9 +374,9 @@ async function mmFastStart(R) {
 // ---------- the two buttons and the blue progress line under them (elapsed time + step, like the audit portal) ----------
 const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
 function mmCanRun() { const hs = CMP.hotels.map(mmHotel), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
-function mmGoFast() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
-function mmGoFull() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
-function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0 }); MM.step = ''; mmRunTick(); }
+function mmGoFast() { mmAskNotify(); if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
+function mmGoFull() { mmAskNotify(); if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0, ok: false }); MM.step = ''; mmRunTick(); }
 function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
 function mmRunTick() {
   const box = $('mmrun'); if (!box) return;
@@ -384,12 +385,12 @@ function mmRunTick() {
   if (MM.reuse) { done = true; step = 'Compared before: the saved result is shown (no new search)'; }
   else if (RUN.kind === 'fast') {
     const F = MM.free || {};
-    if (F.state === 'done') { done = true; step = 'Result ready'; }
+    if (F.state === 'done') { done = true; step = 'Complete: the result is below'; }
     else if (F.state === 'error') { done = true; step = 'The fast check could not run'; }
     else step = MM.step || 'Starting…';
   } else {
     const st = CMP_AUD.st || {}, s = st.status;
-    if (s === 'done') { done = true; step = 'Result ready'; }
+    if (s === 'done') { done = true; step = 'Complete: the result is below'; }
     else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Running the free check…'; }
     else if (['error', 'failed', 'cancelled'].includes(s)) { done = true; step = 'The full audit could not run'; }
     else if (s === 'preparing') step = 'Sending the hotels to the audit runner…';
@@ -397,6 +398,7 @@ function mmRunTick() {
     else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
     else step = 'Starting…';
   }
+  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone(RUN.kind === 'fast' ? 'Fast check' : 'Full audit', Date.now() - RUN.at); }
   if (done) mmRunEnd(false);
   const ms = (RUN.end || Date.now()) - RUN.at, expect = RUN.kind === 'fast' ? 30000 : 100000;
   box.classList.remove('hidden'); box.classList.toggle('done', done);
@@ -404,7 +406,7 @@ function mmRunTick() {
   $('mmrunkind').textContent = RUN.kind === 'fast' ? 'Fast check' : 'Full audit';
   $('mmrunstep').textContent = step;
   const fs = document.getElementById('mmfaststep'); if (fs && !done) fs.textContent = step;
-  $('mmrunclk').textContent = (done ? 'Finished in ' : 'Running… ') + cmpAudClock(ms);
+  $('mmrunclk').textContent = (done ? (RUN.ok ? 'Complete in ' : 'Ended after ') : 'Running… ') + cmpAudClock(ms);
   $('mmrunbar').style.width = (done ? 100 : Math.min(95, 100 * (1 - Math.exp(-1.2 * ms / expect)) / (1 - Math.exp(-1.2)))) + '%';
 }
 setInterval(mmRunTick, 500);

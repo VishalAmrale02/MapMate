@@ -551,7 +551,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
       (d.listings || []).forEach(l => { if (!l.url || seen.has(l.url)) return; seen.add(l.url); (bySite[l.site] = bySite[l.site] || []).push({ ...l, both: `hotels ${pp.i + 1} and ${pp.j + 1}` }); });
       (d.doubleWebAll || (d.doubleWeb ? [d.doubleWeb] : [])).filter(x => x && x.count >= 2).forEach(x => { const k = x.site + '|' + (x.listings || []).map(l => l.url).sort().join(' '); if (!dws.has(k)) dws.set(k, x); }); });
     const dwSites = new Set([...dws.values()].map(x => x.site)), sn = x => dwSites.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);
-    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = L(row.verdict), vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = mmLean(row).v, vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
       return `<span class="mmpv">${p.i + 1} vs ${p.j + 1}: <span class="verd ${vc}">${esc(v)}</span></span>`; }).join(' ');
     const dwH = dws.size ? [...dws.values()].map(x => `<div class="pline dwtop"><b>Double web on ${sn(x.site)}: ${x.count} listings</b> <span class="mis">(${esc(x.kind || '')})</span><br>${(x.listings || []).map(l => `${lk(l.url, `${l.name || x.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>`).join('')
       : '<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> (no site has 2 separate listings of these hotels)</div>';
@@ -561,23 +561,22 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   }
   return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + allH + RW.map((row, n) => {
     if (OPT.only != null && n !== OPT.only) return '';
-    const d = row.data || {}, p = R.pairs[n] || R.pairs[0], v = row.verdict, vc = L(v) === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
-    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = d.confidence || (/Manual/.test(v) ? 'Low' : dw && dw.count >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High'); L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
+    const d = row.data || {}, p = R.pairs[n] || R.pairs[0], LN = mmLean(row), v = LN.v, vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = LN.conf || d.confidence || (/Manual/.test(v) ? 'Low' : dw && dw.count >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High'); L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
     const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
     const sites = ['Booking.com', 'Expedia', 'Hotels.com'].map(s => { const ls = bySite[s] || [], ss = (d.siteStatus || {})[s] || (ls.length ? 'found' : 'not found');
       return `<tr><th>${sn(s)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || s}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + who(l.forMaster) : ''}${l.addressElsewhere ? ` · address seen on ${esc(l.addressElsewhere.site)}: ${esc(l.addressElsewhere.address)}` : ''}</span>`).join('<br>') : `<span class="sub">${esc(ss)}</span>`}</td></tr>`; }).join('');
-    const aka = (d.aka || []), akaU = new Set(aka.map(x => x.url)), extra = (d.links || []).filter(x => !akaU.has(x.url));
+    const akaU = new Set(mmAkaOf(d).map(x => x.url)), extra = (d.links || []).filter(x => !akaU.has(x.url) && MM_SITES3.includes(x.site));
     const pl = OPT.saved ? [] : [p.i, p.j].flatMap(k => cmpLinksOf(k).map(l => ({ ...l, k }))), found = new Set(L3.map(l => l.url));
     const pasted = pl.length ? `<div class="pline"><b>Your pasted links</b> <span class="sub">(checked with the audit's property-page check; not used for the verdict)</span><br>${pl.map(l => `${p.i === l.k ? p.i + 1 : p.j + 1}: ${lk(l.url, l.id ? `${l.site} ${l.id}` : l.site || cmpHost(l.url))} ${l.id ? '<span class="okm">property page</span>' : `<span class="sub">not a ${esc(l.site || 'booking-site')} property page</span>`}${found.has(l.url) ? ' <span class="sub">· also found by the audit</span>' : ''}`).join('<br>')}</div>` : '';
     const fb = cmpFbOf('match', f => f.pair_key === cmpPKey(R.hs[p.i], R.hs[p.j])), fbN = cmpFbOf('aka', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + cmpFbOf('website', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + fb.length;
     const layer = fbN ? `<div class="pline fblayer"><b>Saved Compare corrections</b> <span class="sub">(your layer on top - the audit result above is unchanged)</span>: ${fb.length ? `match: <b>${esc(CMP_VLBL[fb[0].data.verdict] || fb[0].data.verdict)}</b> by ${esc(fb[0].created_by || '')}; ` : ''}${fbN} correction${fbN === 1 ? '' : 's'} - see "Saved corrections" below</div>` : '';
-    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span><span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
+    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(v)}</span>${LN.lean ? '<span class="mmtag">leaning</span>' : ''}<span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${v} (${conf}) - ${d.reasonShort || ''}`)}">Copy reason</button></div>
       ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
-      ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>
-      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], L(v), conf)}
+      ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>${LN.lean ? `<div class="amber mmlean">${esc(LN.note)}</div>` : ''}
+      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
-      <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
-      ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${mmSitesHtml(R, p, d)}
       ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
       ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
       ${pasted}${layer}
@@ -592,8 +591,9 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
   return CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
-    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${L(row.verdict)}${d.confidence ? ` (${d.confidence})` : ''} - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
-      + (d.listings || []).map(l => `\n${l.site}: ${l.url}`).join('') + (d.links || []).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
+    const LN = mmLean(row);
+    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${LN.v}${LN.conf ? ` (${LN.conf})` : ''} - ${d.reasonShort || ''}${LN.lean ? `\n(${LN.note})` : ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
+      + '\n' + mmSitesText(R, p, d) + (d.links || []).filter(l => !MM_AKA_RX.test(l.whatItShows || '') && MM_SITES3.includes(l.site)).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
 }
 // ---------- map tab ----------
 let cmpLmap = null;
@@ -619,7 +619,7 @@ async function cmpMap() {
 function cmpText() {
   const R = CMP.res, hs = (R && R.hs) || (CMP_AUD.R && CMP_AUD.R.hs) || [], F = MM.free;
   const fast = F && F.state === 'done' && (F.rows || []).length && !(CMP_AUD.st && CMP_AUD.st.status === 'done')
-    ? F.rows.map((x, n) => { const p = (R && R.pairs[n]) || { i: 0, j: 1 }; return x ? `${F.reason === 'fast' ? 'Fast check' : 'Free check'}${hs.length > 2 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${x.verdict} (${x.confidence}) - ${x.why}` : ''; }).filter(Boolean).join('\n') + '\n\n' : '';
+    ? F.rows.map((x, n) => { const p = (R && R.pairs[n]) || { i: 0, j: 1 }; return x ? `${F.reason === 'fast' ? 'Fast check' : 'Free check'}${hs.length > 2 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${x.verdict} (${x.confidence}) - ${x.why}` + (R ? '\n' + mmSitesText(R, p, null) : '') : ''; }).filter(Boolean).join('\n') + '\n\n' : '';
   return mmIdsText(hs) + fast + cmpAudText() + cmpText0();
 }
 function cmpText0() {
