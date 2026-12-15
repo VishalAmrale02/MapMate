@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapMate</title>
+<meta name="description" content="MapMate: compare hotels for the Vervotech mapping team.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<style>
+/*AUD_CSS*/
+/*MM_CSS*/
+</style>
+<script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
+</head>
+<body data-page="compare">
+<header class="mtop" id="mtop">
+  <button type="button" class="snav-burger" data-navtoggle aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <span class="mtop-t">MapMate</span>
+  <span class="mtop-c"></span>
+</header>
+<div class="snav-back" id="snavback"></div>
+<aside class="snav" id="snav" aria-label="Main menu">
+  <div class="snav-top">
+    <button type="button" class="snav-burger" data-navtoggle id="navtoggle" aria-label="Expand menu" aria-expanded="false" title="Expand / collapse menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="snav-brand">/*LOGO28*/<div>MapMate<small>Compare hotels</small></div></div>
+  </div>
+  <nav class="snav-body">
+    <div class="snav-h">Workspace</div>
+    <button type="button" class="ni" data-navgo="compare" title="Compare hotels"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/><path d="M10 12h4"/></svg><span class="lb">Compare</span></button>
+    <button type="button" class="ni" data-navgo="history" title="My history"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lb">My history</span></button>
+    <div class="snav-h nadmin hidden" data-admin>Admin</div>
+    <button type="button" class="ni hidden" data-admin data-navgo="allhistory" title="All users' history"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="lb">All history</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="users" title="Users &amp; access"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="lb">Users &amp; access</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="signins" title="Sign-ins"><svg class="ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg><span class="lb">Sign-ins</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="trusted" title="Trusted results &amp; notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="lb">Trusted results</span><span class="badge hidden" id="trustbadge">0</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="usage" title="Usage overview"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg><span class="lb">Usage</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="feedback" title="User feedback"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span class="lb">Feedback</span><span class="badge hidden" id="fbbadge">0</span></button>
+    <button type="button" class="ni hidden" data-admin data-navgo="settings" title="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lb">Settings</span></button>
+  </nav>
+  <div class="snav-foot">
+    <button type="button" class="ni" id="sendfb" title="Send feedback to the admins"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><span class="lb">Send feedback</span></button>
+    <button type="button" class="ni nprof" id="userchip" title="My name"><span class="avatar" id="profav">?</span><span class="lb"><b id="profname"></b><small id="profsub"></small></span></button>
+    <button type="button" class="ni" id="logoutbtn" title="Sign out"><svg class="ic" viewBox="0 0 24 24"><path d="M15 17l5-5-5-5M20 12H9"/><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/></svg><span class="lb">Sign out</span></button>
+  </div>
+</aside>
+<div class="ptop"><div class="wrap ptop-in">
+  <span class="savei hidden" id="savei" role="status" aria-live="polite"></span>
+  <div class="ptools" role="toolbar" aria-label="Tools">
+    <span class="mmuse" id="mmuse"></span>
+    <button type="button" class="ptb" id="themebtn" aria-pressed="false"><span class="ic" id="themeIcon" aria-hidden="true"></span><span class="lb" id="themeLabel">Dark mode</span></button>
+  </div>
+</div></div>
+
+<main class="wrap">
+  <section class="card" id="cmp" data-page="compare">
+    <div class="cmphead"><h2>Compare hotels</h2>
+      <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button></div></div>
+    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). Each Compare runs the full audit (same research and rules as the <b id="cmpmode"></b> audit) and is saved in your history.</p>
+    <div id="cmphotels"></div>
+    <div class="cmpbar">
+      <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
+      <button type="button" class="btn" id="cmpgo">Compare</button>
+      <button type="button" class="btn ghost" id="cmpweb">Check on web again</button>
+      <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
+      <button type="button" class="btn ghost" id="cmpcopy" disabled>Copy result</button>
+      <button type="button" class="btn ghost" id="cmpclear">Clear</button>
+      <span class="engine" id="cmpeng"></span>
+    </div>
+    <div class="webprog hidden" id="cmpprog"><span id="cmpprogt"></span><span class="bar"><i id="cmpprogb"></i></span></div>
+    <div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div>
+    <div id="cmpout"></div>
+    <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub">Map © OpenStreetMap contributors. Dashed line = at least one pin is only approximate (city level).</div></div>
+  </section>
+  <section class="card" data-page="history"><div class="card-h"><div><h2 id="histTitle">My history</h2><p id="histSub">Every Compare you ran. Open one to see its result again.</p></div></div><div class="card-b" id="histBody"></div></section>
+  <section class="card" data-page="allhistory"><div class="card-h"><div><h2>All history</h2><p>Every user's Compares. Admins can open, hide, unhide and delete.</p></div></div><div class="card-b" id="allhistBody"></div></section>
+  <section class="card" data-page="users"><div class="card-h"><div><h2>Users &amp; access</h2><p>Only people listed here can sign in. Roles are checked by the database on every action.</p></div></div><div class="card-b" id="usersBody"></div></section>
+  <section class="card" data-page="signins"><div class="card-h"><div><h2>Sign-ins</h2><p>Who signed in, from which browser, and until when. End a session to sign that device out.</p></div></div><div class="card-b" id="signinsBody"></div></section>
+  <section class="card" data-page="trusted"><div class="card-h"><div><h2>Trusted results &amp; notifications</h2><p>When 3 users agree on a pair it becomes a trusted result. You can confirm a different result or delete the trusted result.</p></div></div><div class="card-b" id="trustedBody"></div></section>
+  <section class="card" data-page="usage"><div class="card-h"><div><h2>Usage</h2><p>How many Compares used the full audit, the free check, or a saved result.</p></div></div><div class="card-b" id="usageBody"></div></section>
+  <section class="card" data-page="feedback"><div class="card-h"><div><h2>Feedback</h2><p>What users sent with "Send feedback".</p></div></div><div class="card-b" id="feedbackBody"></div></section>
+  <section class="card" data-page="settings"><div class="card-h"><div><h2>Settings</h2><p>Limits that protect the plan, wait times before the free check, and the trusted-result rule.</p></div></div><div class="card-b" id="settingsBody"></div></section>
+</main>
+<footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Uses the Hotel Mapping Audit runner. MapMate keeps its own history, users and corrections.</span></div></footer>
+<div id="toast" class="toast hidden" role="status"></div>
+<div class="login hidden" id="login"><div class="lshell">
+ <aside class="lbrand"><div class="lmark" aria-hidden="true">/*LOGO26*/</div>
+  <h2>MapMate</h2><p>Compare hotels for the Vervotech mapping team.</p>
+  <ul><li>Full audit research for every pair</li><li>Your history, saved and searchable</li><li>Stay signed in on this device</li></ul></aside>
+ <form class="box" id="loginForm" novalidate>
+  <div class="lhead"><h1>Sign in</h1><p id="loginText">Mapping team only. Ask an admin to add you.</p></div>
+  <label class="f">Work email <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="email" id="lemail" autocomplete="username" placeholder="name@vervotech.com"></span></label>
+  <div id="lpassRow" class="f hidden"><label for="lpass">Password <span class="sub">(the same as the Hotel Mapping Audit portal)</span></label><span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lpass" autocomplete="current-password" placeholder="Password"></span></div>
+  <div id="lotpRow" class="f hidden"><div class="sub" id="lotpInfo" style="margin-bottom:6px"></div><label class="f">6-digit code from the email <input type="text" inputmode="numeric" maxlength="6" id="lotp" autocomplete="one-time-code"></label></div>
+  <label class="f hidden" id="lnameRow">Your full name (first sign-in only) <input type="text" id="lname" autocomplete="name" maxlength="80"></label>
+  <div class="msg" id="lmsg"></div>
+  <button id="lgo" type="submit">Email me a code</button>
+  <button type="button" class="link" id="lalt">Use my audit portal password instead</button>
+  <div class="lfoot">You stay signed in on this device until you sign out.</div>
+</form></div></div>
+<div id="modalRoot"></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
