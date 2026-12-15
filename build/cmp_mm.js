@@ -125,11 +125,11 @@ function cmpPaintInputs() {
       <button type="button" class="link lktog" data-cmplt="${i}" aria-expanded="${open ? 'true' : 'false'}">${open ? '▾' : '▸'} Paste listing links (optional)${n ? ` · ${n} added` : ''}</button>
       <div class="lkbox${open ? '' : ' hidden'}">${CMP_SITES.map(s => { const L2 = cmpListing(h.links[s], s); return `<label class="lkin"><span>${esc(s)}</span><input type="url" data-cmpl="${i}" data-site="${esc(s)}" value="${esc(h.links[s] || '')}" placeholder="Paste the ${esc(s === 'Other' ? 'property' : s)} page link"><small class="lkid" id="cmpid${i}_${CMP_SITES.indexOf(s)}">${L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''}</small></label>`; }).join('')}</div>
     </div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`; }).join('');
-  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(); }; });
+  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); mmAiBar(); }; x.onkeydown = e => { if (e.key === 'Enter') mmGoFast(); }; });
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
-  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels();
+  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar();
 }
 function cmpOpen() {
   $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate';
@@ -256,34 +256,40 @@ function cmpBuildPairs(hs, mode) {
     return { i, j, r, variant, A, B, sameAddr: sa.same, sameAddrHow: sa.how, lk: cmpListPair(i, j), web: null };
   });
 }
-async function cmpRun(withWeb, audit) {
+async function cmpRun(withWeb, audit, fast) {
   const hs = CMP.hotels.map(h => cmpParse(h.t));
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
   const mode0 = MODE === 'rej' ? 'rej' : 'dup';
+  if (audit || fast) CMP.fast = !!fast;
   if (audit) {   // the audit card and the audit job start at once - they do not wait for the instant check's rules engine
     cmpAudReset(); CMP.res = null; CMP.web = null; $('cmpout').classList.remove('hidden');
     $('cmpout').innerHTML = mmMainHtml({ hs: hs.slice(0, n), pairs: [] }) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>';
     cmpAudStart({ hs: hs.slice(0, n), mode: mode0, pairs: cmpPairs(n).map(([i, j]) => ({ i, j })) });
+  } else if (fast) {   // Fast check: the audit rules + open web data in the browser, no audit runner
+    cmpAudReset(); CMP_AUD.st = { status: 'none' }; CMP.res = null; CMP.web = null; $('cmpout').classList.remove('hidden');
+    mmFastStart({ hs: hs.slice(0, n), mode: mode0, pairs: cmpPairs(n).map(([i, j]) => ({ i, j })) });
   }
+  if (fast) MM.step = 'Loading the audit rules…';
   try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
   const mode = MODE === 'rej' ? 'rej' : 'dup';
   CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpBuildPairs(hs.slice(0, n), mode) };
-  CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; cmpPaint();
+  CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; if (fast) MM.step = 'Checking names and addresses with the audit rules…'; cmpPaint();
   setTimeout(() => cmpWeb(), 50);   // best-effort web check in the background; the verdict above never waits for it
 }
 // ---------- web check: free, open data only, best effort ----------
-const CMP_LIMIT = 20000;   // per hotel
-let cmpLastCall = 0;
-async function cmpFetch(url, signal, osm) {   // OpenStreetMap asks for at most 1 request per second
-  if (osm) { const wait = Math.max(0, cmpLastCall + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait)); cmpLastCall = Date.now(); }
+const CMP_LIMIT = 20000, CMP_FAST_LIMIT = 15000;   // per hotel (all hotels run at the same time)
+let cmpLastCall = 0, cmpOsmQ = Promise.resolve();
+async function cmpFetch(url, signal, osm) {   // OpenStreetMap asks for at most 1 request per second (a queue, so parallel lookups keep to it)
+  if (osm) { const slot = cmpOsmQ.then(async () => { const wait = Math.max(0, cmpLastCall + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait)); cmpLastCall = Date.now(); }); cmpOsmQ = slot.catch(() => {}); await slot; if (signal && signal.aborted) throw new Error('stopped'); }
   const r = await fetch(url, { signal, headers: { 'Accept-Language': 'en' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
 }
 const CMP_KIND = /^(hotel|hostel|guest_house|motel|apartment|chalet|camp_site|caravan_site|alpine_hut|resort|wilderness_hut)$/;
 const nomi = q => `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&limit=8&q=${encodeURIComponent(q)}`;
 async function cmpLookup(h, signal) {
   const out = { found: false, aka: [], loc: null };
+  const wpSearch = cmpFetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=3&format=json&origin=*&srsearch=${encodeURIComponent([h.HotelName, h.CityName].filter(Boolean).join(' '))}`, signal).catch(() => null);
   const qs = [...new Set([[h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName], [h.HotelName, h.CityName, h.CountryName], [h.HotelName, h.CountryName]].map(x => x.filter(Boolean).join(', ')))];
   let best = null;
   for (const q of qs) {
@@ -329,6 +335,7 @@ async function cmpLookup(h, signal) {
     out.cityOk = h.CityName ? [row.CityName, ad.town, ad.village, ad.city, ad.municipality, ad.suburb].some(c => c && f(c) === f(h.CityName)) || f(x.display_name).includes(f(h.CityName)) : null;
     out.streetOk = h.Line1 && street ? cmpPy('addr_info', h, row).relation !== 'differ' && f(h.Line1).includes(f(ad.road || '').slice(0, 8)) : null;
   }
+  out.akaStep = true; if (CMP.fast) MM.step = 'Searching also / formerly known as… (Wikidata, Wikipedia)';
   try {   // Wikidata: other names (aliases), website, Wikipedia page
     if (wdId) {
       const wd = await cmpFetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${wdId}&props=aliases|labels|claims|sitelinks&sitefilter=enwiki&format=json&origin=*`, signal);
@@ -343,7 +350,7 @@ async function cmpLookup(h, signal) {
       out.wikidata = wdUrl;
     }
     if (!wpTitle) {   // Wikipedia search by name + city; only a page whose title is the same hotel name counts
-      const s = await cmpFetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=3&format=json&origin=*&srsearch=${encodeURIComponent([h.HotelName, h.CityName].filter(Boolean).join(' '))}`, signal);
+      const s = (await wpSearch) || {};
       const hit = ((s.query || {}).search || []).find(x => cmpCanon(x.title.replace(/\s*\(.*\)$/, '')) === cmpCanon(h.HotelName) && (!h.CityName || cmpFold(x.snippet || '').includes(cmpFold(h.CityName)) || cmpFold(x.title).includes(cmpFold(h.CityName))));
       if (hit) wpTitle = hit.title;
     }
@@ -370,25 +377,24 @@ async function cmpLookup(h, signal) {
   }
   return out;
 }
-function cmpProg(t, pct) { $('cmpprog').classList.remove('hidden'); $('cmpprogt').textContent = t; $('cmpprogb').style.width = Math.round(pct) + '%'; }
-async function cmpWeb() {
+
+async function cmpWeb() {   // all hotels at once (OpenStreetMap calls still queue at 1 per second)
   if (!CMP.res || CMP.running) return;
   const R = CMP.res;
   CMP.running = true; CMP.stop = false; const ctl = new AbortController(); CMP.ctl = ctl;
   $('cmpstop').classList.remove('hidden'); $('cmpweb').disabled = true;
-  const hs = R.hs, out = hs.map(() => ({ state: 'waiting' })); CMP.web = out; cmpPaint();
-  for (let i = 0; i < hs.length && !CMP.stop; i++) {
-    out[i].state = 'checking'; const t0 = Date.now(); cmpPaint();
-    const tick = setInterval(() => cmpProg(`Web check: hotel ${i + 1} of ${hs.length} · ${Math.round((Date.now() - t0) / 1000)} s (max ${CMP_LIMIT / 1000} s)`, (i + Math.min(1, (Date.now() - t0) / CMP_LIMIT)) / hs.length * 100), 500);
+  const hs = R.hs, out = hs.map(() => ({ state: 'checking' })); CMP.web = out; cmpPaint();
+  if (CMP.fast) MM.step = 'Searching OpenStreetMap, Wikidata and Wikipedia…';
+  const limit = CMP.fast ? CMP_FAST_LIMIT : CMP_LIMIT;
+  await Promise.all(hs.map(async (h, i) => {
     const one = new AbortController(), kill = () => one.abort(); ctl.signal.addEventListener('abort', kill);
-    const timer = setTimeout(kill, CMP_LIMIT);
-    try { Object.assign(out[i], await cmpLookup(hs[i], one.signal), { state: 'done' }); }
+    const timer = setTimeout(kill, limit);
+    try { Object.assign(out[i], await cmpLookup(h, one.signal), { state: 'done' }); }
     catch (e) { Object.assign(out[i], { state: CMP.stop ? 'stopped' : one.signal.aborted ? 'timeout' : 'error', err: String(e.message || e) }); }
-    clearTimeout(timer); clearInterval(tick); ctl.signal.removeEventListener('abort', kill);
-    cmpPaint();
-  }
+    clearTimeout(timer); ctl.signal.removeEventListener('abort', kill);
+  }));
   out.forEach(o => { if (o.state === 'waiting' || o.state === 'checking') o.state = 'stopped'; });
-  CMP.running = false; $('cmpstop').classList.add('hidden'); $('cmpweb').disabled = false; $('cmpprog').classList.add('hidden');
+  CMP.running = false; $('cmpstop').classList.add('hidden'); $('cmpweb').disabled = false;
   if (CMP.res !== R) return;
   cmpEvalWeb();
   cmpPaint();
@@ -717,9 +723,10 @@ function cmpPaintFb() {
   const t = $('cmpfball'); if (t) t.onclick = () => { CMP.fbAll = !CMP.fbAll; cmpPaintFb(); };
 }
 $('cmpadd').onclick = () => { if (CMP.hotels.length < MM.maxHotels()) { CMP.hotels.push(cmpNew()); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
-$('cmpgo').onclick = () => { MM.force = false; MM.previousOf = null; cmpRun(undefined, true); };
+$('cmpgo').onclick = () => mmGoFull();
+$('cmpfast').onclick = () => mmGoFast();
 $('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun();
 $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
-$('cmpclear').onclick = () => { CMP_AUD.gen++; cmpAudStop(); MM.cur = null; MM.reuse = null; CMP.qlOpen = false; if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
+$('cmpclear').onclick = () => { CMP_AUD.gen++; cmpAudStop(); MM.cur = null; MM.reuse = null; CMP.qlOpen = false; if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); mmRunEnd(true); };
 document.querySelectorAll('[data-cmptab]').forEach(b => b.onclick = () => { CMP.tab = b.dataset.cmptab; cmpPaint(); });

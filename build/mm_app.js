@@ -190,7 +190,7 @@ function paintMe() {
   $('profname').textContent = ME.name || ME.email; $('profsub').textContent = ME.role === 'admin' ? 'Admin' : 'User';
   $('profav').textContent = (String(ME.name || ME.email).trim().split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
   document.querySelectorAll('[data-admin]').forEach(x => x.classList.toggle('hidden', !isAdmin()));
-  $('mmuse').textContent = `Today: ${ME.used_today} of ${ME.daily_limit} full audits`;
+  $('mmuse').textContent = `Today: ${ME.used_today} of ${ME.daily_limit} full audits · ${ME.fast_used_today || 0} fast checks`;
   const b = $('trustbadge'); b.textContent = ME.unseen || 0; b.classList.toggle('hidden', !ME.unseen);
 }
 const mmUse = st => { if (ME && st && st.used_today != null) { ME.used_today = st.used_today + (st.ok ? 1 : 0); ME.daily_limit = st.daily_limit; paintMe(); } };
@@ -323,16 +323,93 @@ async function mmStartFree(reason, gen) {
   cmpPaint();
 }
 function mmFreeHtml(R) {
-  const F = MM.free, why = (MM_WHY[F.reason] || (() => ''))();
-  const head = `<div class="audh"><b>Free check (not the full audit)</b> <span class="sub">${esc(why)}</span></div>`;
-  const limits = `<div class="sub mmlim">The free check uses the audit's own name and address rules, your pasted links, saved corrections, OpenStreetMap, Wikidata and Wikipedia. It does <b>not</b> search Booking.com, Expedia or Hotels.com, so it cannot see double listings. Medium or Low means: check it yourself before deciding.</div>`;
-  if (F.state !== 'done' && !F.saved) return `<div class="audcard mmfree">${head}<div class="audprog"><span class="spin" aria-hidden="true"></span> Running the free check (rules + open web data)…</div>${limits}</div>`;
-  const rows = F.saved ? F.rows : R.pairs.map(p => mmFreeOf(p.fin || cmpVerdict(p, R)));
-  return `<div class="audcard mmfree">${head}</div>` + rows.map((x, n) => { const p = R.pairs[n] || { i: 0, j: 1 }; if (!x) return '';
+  const F = MM.free, fast = F.reason === 'fast', why = fast ? '' : (MM_WHY[F.reason] || (() => ''))();
+  const took = fast && F.took ? ` · finished in ${cmpAudClock(F.took)}` : '';
+  const head = fast ? `<div class="audh"><b>Fast check</b> <span class="mmtag fast">Fast check</span> <span class="sub">audit rules + OpenStreetMap, Wikidata and Wikipedia · not the full audit${took}</span></div>`
+    : `<div class="audh"><b>Free check (not the full audit)</b> <span class="sub">${esc(why)}</span></div>`;
+  const limits = fast ? `<div class="sub mmlim"><b>What the fast check uses:</b> the audit's own name, address, postal-code and building-number rules, your pasted listing links, saved corrections and trusted results, and OpenStreetMap, Wikidata and Wikipedia (other / former names, websites, map position). <b>What it cannot do:</b> it does not search Booking.com, Expedia or Hotels.com, so it cannot see double listings or names that only those sites show. Medium or Low means: run the full audit or check with AI before deciding.</div>`
+    : `<div class="sub mmlim">The free check uses the audit's own name and address rules, your pasted links, saved corrections, OpenStreetMap, Wikidata and Wikipedia. It does <b>not</b> search Booking.com, Expedia or Hotels.com, so it cannot see double listings. Medium or Low means: check it yourself before deciding.</div>`;
+  const fullBtn = (unsure) => `<div class="mmfastbar${unsure ? ' unsure' : ''}">${unsure ? '<b>Not sure?</b> Run the full audit (Booking.com, Expedia and Hotels.com, 1 to 2 minutes) or use Check with AI.' : '<span class="sub">Need the booking-site check?</span>'} <button type="button" class="sm${unsure ? '' : ' ghost'}" data-mmfull>Run full audit</button></div>`;
+  if (F.state === 'error') return `<div class="audcard mmfree">${head}<div class="msg bad">The fast check could not run: ${esc(F.err || '')}</div>${fullBtn(true)}</div>`;
+  if (F.state !== 'done' && !F.saved) return `<div class="audcard mmfree">${head}<div class="audprog"><span class="spin" aria-hidden="true"></span> <span${fast ? ' id="mmfaststep"' : ''}>${fast ? esc(MM.step || 'Running the fast check…') : 'Running the free check (rules + open web data)…'}</span></div>${limits}</div>`;
+  const rows = F.saved || fast ? F.rows : R.pairs.map(p => mmFreeOf(p.fin || cmpVerdict(p, R)));
+  const unsure = (rows || []).some(x => x && (x.verdict === 'Need Manual Check' || x.confidence !== 'High'));
+  return `<div class="audcard mmfree">${head}</div>` + (rows || []).map((x, n) => { const p = R.pairs[n] || { i: 0, j: 1 }; if (!x) return '';
     const vc = x.verdict === 'Different' ? 'v-diff' : x.verdict === 'Same' ? 'v-same' : 'v-unsure';
-    return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(x.verdict)}</span><span class="conf conf-${esc(String(x.confidence).toLowerCase())}">Confidence: ${esc(x.confidence)}</span> <span class="mmtag">Free check</span>
+    return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(x.verdict)}</span><span class="conf conf-${esc(String(x.confidence).toLowerCase())}">Confidence: ${esc(x.confidence)}</span> <span class="mmtag${fast ? ' fast' : ''}">${fast ? 'Fast check' : 'Free check'}</span>
       <span class="sp"></span><button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${n}">✎ Correction</button></div>
-      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml([R.hs[p.i], R.hs[p.j]], x.verdict, x.confidence)}</div>`; }).join('') + limits;
+      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml([R.hs[p.i], R.hs[p.j]], x.verdict, x.confidence)}</div>`; }).join('') + (fast ? fullBtn(unsure) : '') + limits;
+}
+// ---------- Fast check (about 30 s): the audit rules + open web data in the browser, saved in history, not counted as a full audit ----------
+async function mmFastStart(R) {
+  const gen = CMP_AUD.gen; CMP_AUD.R = R; MM.free = { reason: 'fast', state: 'waiting' }; cmpPaint();
+  let st;
+  try { st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => ({ t: h.t, links: h.links })), p_pairs: mmPairs(R.hs), p_force: !!MM.force }); }
+  catch (e) { if (CMP_AUD.gen === gen) { MM.free = { reason: 'fast', state: 'error', err: e.message }; cmpPaint(); } return; }
+  MM.force = false;
+  if (CMP_AUD.gen !== gen) return;
+  if (st.reused) {   // compared before: the saved result at once
+    MM.free = null; MM.reuse = st.compare; MM.cur = st.compare;
+    CMP_AUD.rows = (st.compare.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Need Manual Check', data: {} });
+    await mmLoadStates(); cmpPaint(); return;
+  }
+  if (ME && st.fast_used_today != null) { ME.fast_used_today = st.fast_used_today; paintMe(); }
+  MM.cur = { id: st.compare_id, kind: 'free' };
+  for (let k = 0; k < 64 && CMP_AUD.gen === gen; k++) {   // the rules + web check; the web part is cut at 25 s so the result comes in about 30 s
+    const R2 = CMP.res; if (R2 && R2.pairs.length && CMP.web && !CMP.running) break;
+    if (k === 50 && CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); }
+    await sleep(500);
+  }
+  if (CMP_AUD.gen !== gen) return;
+  MM.step = 'Writing the result…'; mmRunTick();
+  const R2 = CMP.res; if (!R2) { MM.free = { reason: 'fast', state: 'error', err: 'the audit rules did not load' }; cmpPaint(); return; }
+  const rows = R2.pairs.map(p => mmFreeOf(p.fin || cmpVerdict(p, R2)));
+  MM.free = { reason: 'fast', state: 'done', rows, took: Date.now() - (RUN.at || CMP_AUD.at) };
+  try { await rpc('mapmate_free', { p_compare: st.compare_id, p_result: rows, p_reason: 'fast' }); } catch (e) {}
+  if (CMP_AUD.gen === gen) cmpPaint();
+}
+// ---------- the two buttons and the blue progress line under them (elapsed time + step, like the audit portal) ----------
+const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
+function mmCanRun() { const hs = CMP.hotels.map(h => cmpParse(h.t)), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
+function mmGoFast() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
+function mmGoFull() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0 }); MM.step = ''; mmRunTick(); }
+function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
+function mmRunTick() {
+  const box = $('mmrun'); if (!box) return;
+  if (!RUN.kind) { box.classList.add('hidden'); return; }
+  let step = '', done = false;
+  if (MM.reuse) { done = true; step = 'Compared before: the saved result is shown (no new search)'; }
+  else if (RUN.kind === 'fast') {
+    const F = MM.free || {};
+    if (F.state === 'done') { done = true; step = 'Result ready'; }
+    else if (F.state === 'error') { done = true; step = 'The fast check could not run'; }
+    else step = MM.step || 'Starting…';
+  } else {
+    const st = CMP_AUD.st || {}, s = st.status;
+    if (s === 'done') { done = true; step = 'Result ready'; }
+    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Running the free check…'; }
+    else if (['error', 'failed', 'cancelled'].includes(s)) { done = true; step = 'The full audit could not run'; }
+    else if (s === 'preparing') step = 'Sending the hotels to the audit runner…';
+    else if (s === 'queued') step = 'Waiting for the audit runner…';
+    else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
+    else step = 'Starting…';
+  }
+  if (done) mmRunEnd(false);
+  const ms = (RUN.end || Date.now()) - RUN.at, expect = RUN.kind === 'fast' ? 30000 : 100000;
+  box.classList.remove('hidden'); box.classList.toggle('done', done);
+  $('mmrunspin').classList.toggle('hidden', done);
+  $('mmrunkind').textContent = RUN.kind === 'fast' ? 'Fast check' : 'Full audit';
+  $('mmrunstep').textContent = step;
+  const fs = document.getElementById('mmfaststep'); if (fs && !done) fs.textContent = step;
+  $('mmrunclk').textContent = (done ? 'Finished in ' : 'Running… ') + cmpAudClock(ms);
+  $('mmrunbar').style.width = (done ? 100 : Math.min(95, 100 * (1 - Math.exp(-1.2 * ms / expect)) / (1 - Math.exp(-1.2)))) + '%';
+}
+setInterval(mmRunTick, 500);
+function mmAiBar() {   // Check with AI for the hotels typed on the Compare page, before or without running anything
+  const b = $('mmaibar'); if (!b) return;
+  const hs = CMP.hotels.map(h => cmpParse(h.t)).filter(Boolean);
+  b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') : ''; mmWire(b);
 }
 function mmMainHtml(R0) {
   const R = R0.pairs && R0.pairs.length ? R0 : { ...R0, pairs: cmpPairs(R0.hs.length).map(([i, j]) => ({ i, j })) };
@@ -369,12 +446,12 @@ function mmPrompt(hs) {   // hs: hotels (objects from the Compare tab, or {Hotel
     + `3. Find also-known-as or former names, and proof links (official website, Google Maps, other booking sites) that show whether the addresses are the same place.\n`
     + `4. Answer ${n === 2 ? '' : 'for each pair (1 vs 2, 1 vs 3, ...) '}with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the links.`;
 }
-function mmAiHtml(hs, label, conf) {
+function mmAiHtml(hs, label, conf, title) {
   hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return '';
   const unsure = label === 'Need Manual Check' || /^(low|medium)$/i.test(conf || '');
   const pr = mmPrompt(hs), q = encodeURIComponent(pr);
   const g = encodeURIComponent(hs.map(h => `"${h.HotelName}"`).join(' ') + ' ' + (hs.find(h => h.CityName) || {}).CityName + ' booking.com OR expedia OR hotels.com');
-  return `<div class="mmai${unsure ? ' unsure' : ''}"><span class="mmaih">${unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span>
+  return `<div class="mmai${unsure ? ' unsure' : ''}"><span class="mmaih">${title ? esc(title) : unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span>
     <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="Claude">Open in Claude</a>
     <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="ChatGPT">Open in ChatGPT</a>
     <a class="sm btn ghost" href="https://www.google.com/search?q=${g.replace(/undefined/g, '')}" target="_blank" rel="noopener">Search on Google</a>
@@ -385,10 +462,11 @@ async function mmCopy(t) {   // clipboard, with an old-browser fallback
   try { const x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); const ok = document.execCommand('copy'); x.remove(); return ok; } catch (e) { return false; }
 }
 function mmWire(root) {
-  root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; cmpRun(undefined, true); });
+  root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
   // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
   root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { mmCopy(a.dataset.mmaicp).then(ok => { if (ok) toast(`Prompt copied. If the ${a.dataset.ai} box is empty, paste it (Ctrl+V) in the chat.`); }); }));
+  root.querySelectorAll('[data-mmfull]').forEach(b => b.onclick = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); mmGoFull(); });
   root.querySelectorAll('[data-mmadm]').forEach(b => b.onclick = () => mmPairAdmin(b.dataset.mmadm));
 }
 async function mmLoadStates() {
@@ -430,7 +508,7 @@ async function mmFix(compareId, n, R, src) {
 // ---------- open a saved Compare from history ----------
 async function mmOpen(id) {
   let c; try { c = await rpc('mapmate_get', { p_compare: id }); } catch (e) { toast(e.message); return; }
-  showPage('compare');
+  showPage('compare'); mmRunEnd(true);
   CMP_AUD.gen++; cmpAudStop(); const gen = CMP_AUD.gen;
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); }
   MODE = c.mode === 'rej' ? 'rej' : 'dup'; paintMode();
@@ -454,7 +532,7 @@ async function mmOpen(id) {
 
 // ---------- history ----------
 const H = { q: '', hidden: false, rows: [] };
-const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' ? 'Failed' : ['queued', 'running'].includes(c.status) ? 'Running' : c.kind === 'free' ? 'Free check' : 'Full audit';
+const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' ? 'Failed' : ['queued', 'running'].includes(c.status) ? 'Running' : c.kind === 'free' ? (c.reason === 'fast' ? 'Fast check' : 'Free check') : 'Full audit';
 const mmVerdChips = vs => (vs || []).map(x => { const v = x.verdict || '?'; return `<span class="verd ${v === 'Different' ? 'v-diff' : v === 'Same' ? 'v-same' : 'v-unsure'}">${esc(v)}</span>`; }).join(' ');
 async function pgHistory(all) {
   const box = $(all ? 'allhistBody' : 'histBody');
@@ -530,6 +608,7 @@ async function pgSignins() {
 const MM_SET = [
   ['daily_limit', 'Daily full audits per user', 'Full audits one user can run per day (India time). After that, Compare gives the free check.'],
   ['admin_daily_limit', 'Daily full audits per admin', 'The same limit for admins.'],
+  ['fast_daily_limit', 'Daily fast checks per person', 'Fast checks (about 30 s, in the browser, free open data). They do not use the full-audit limit.'],
   ['queue_limit', 'Queue limit', 'At most this many MapMate Compares waiting for the runner at once. More than that get the free check.'],
   ['per_user_running', 'Running at once per user', 'Full audits one person can have running at the same time.'],
   ['wait_start_min', 'Wait before the free check (not started), minutes', 'If the runner has not started a Compare after this, the free check is shown meanwhile.'],
@@ -583,11 +662,11 @@ async function pgTrusted(state) {
 async function pgUsage(days) {
   const box = $('usageBody'); days = days || +box.dataset.days || 7; box.dataset.days = days; box.innerHTML = '<div class="sub">Loading…</div>';
   let u; try { u = await rpc('mapmate_admin_usage', { p_days: days }); } catch (e) { box.innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
-  const t = u.totals || {}, R2 = { limit: 'Daily limit reached', queue: 'Queue full', busy: 'Already running', failed: 'Audit failed', error: 'Could not send', slow_start: 'Runner slow to start', slow_done: 'Audit too slow' };
+  const t = u.totals || {}, R2 = { fast: 'Fast check chosen', limit: 'Daily limit reached', queue: 'Queue full', busy: 'Already running', failed: 'Audit failed', error: 'Could not send', slow_start: 'Runner slow to start', slow_done: 'Audit too slow' };
   box.innerHTML = `<div class="filters">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days']].map(([d, l]) => `<button class="sm ${d === days ? '' : 'ghost'}" data-ud="${d}">${l}</button>`).join('')}</div>
-    <div class="mmtiles">${[['Compares', t.all], ['Full audits', t.audit], ['Free checks', t.free], ['Saved results reused', t.reused], ['Pairs', t.pairs]].map(([l, n]) => `<div class="mmtile"><b>${n || 0}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="mmtiles">${[['Compares', t.all], ['Full audits', t.audit], ['Fast + free checks', t.free], ['Saved results reused', t.reused], ['Pairs', t.pairs]].map(([l, n]) => `<div class="mmtile"><b>${n || 0}</b><span>${l}</span></div>`).join('')}</div>
     <h3 class="mmh3">By user</h3>${(u.by_user || []).length ? `<div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>User</th><th>Compares</th><th>Full audits</th><th>Free checks</th><th>Reused</th></tr></thead><tbody>${u.by_user.map(x => `<tr><td>${esc(x.name || x.email)}</td><td>${x.all_n}</td><td>${x.audit}</td><td>${x.free}</td><td>${x.reused}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sub">No Compares in this period.</div>'}
-    <h3 class="mmh3">Why the free check was used</h3>${Object.keys(u.by_reason || {}).length ? `<ul>${Object.entries(u.by_reason).map(([k, n]) => `<li>${esc(R2[k] || k)}: <b>${n}</b></li>`).join('')}</ul>` : '<div class="sub">Not used in this period.</div>'}`;
+    <h3 class="mmh3">Fast and free checks, by reason</h3>${Object.keys(u.by_reason || {}).length ? `<ul>${Object.entries(u.by_reason).map(([k, n]) => `<li>${esc(R2[k] || k)}: <b>${n}</b></li>`).join('')}</ul>` : '<div class="sub">Not used in this period.</div>'}`;
   box.querySelectorAll('[data-ud]').forEach(b => b.onclick = () => pgUsage(+b.dataset.ud));
 }
 // ---------- feedback ----------

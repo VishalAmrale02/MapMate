@@ -241,3 +241,24 @@
   .mmaih { font-weight: 600; font-size: 13px; margin-right: 4px; }
   html[data-theme="dark"] .mmai { background: #1a1f2b; } html[data-theme="dark"] .mmai.unsure { background: #2a2414; border-color: #6b5a1e; }
   .mmai > a.btn, .mmai > button { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; }
+  /* Fast check / Full audit buttons and the blue progress line (like the audit portal's) */
+  #cmp .btnsub { display: block; font-size: 11px; font-weight: 500; opacity: .85; line-height: 1.1; }
+  #cmp #cmpfast, #cmp #cmpgo { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
+  #cmp .btn.alt { background: #fff; color: var(--accent); border-color: var(--accent); }
+  #cmp .btn.alt:hover { background: #eef2ff; }
+  html[data-theme="dark"] #cmp .btn.alt { background: transparent; color: #a5b4fc; border-color: #6366f1; }
+  #cmp .mmrun { margin: 10px 0 6px; padding: 10px 12px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; }
+  #cmp .mmrunt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  #cmp .mmrun .spin { border-top-color: #2563eb; }
+  #cmp .mmrunk { font-weight: 700; color: #1d4ed8; }
+  #cmp .mmrunc { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; color: #1e3a8a; }
+  #cmp .mmbar { margin-top: 8px; height: 6px; background: #dbeafe; border-radius: 99px; overflow: hidden; }
+  #cmp .mmbar i { display: block; height: 100%; width: 0; background: #2563eb; border-radius: 99px; transition: width .5s linear; }
+  #cmp .mmrun.done { background: #f0fdf4; border-color: #bbf7d0; } #cmp .mmrun.done .mmbar i { background: #16a34a; } #cmp .mmrun.done .mmrunk, #cmp .mmrun.done .mmrunc { color: #166534; }
+  html[data-theme="dark"] #cmp .mmrun { background: #0f1e3d; border-color: #1e3a8a; } html[data-theme="dark"] #cmp .mmbar { background: #1e293b; }
+  html[data-theme="dark"] #cmp .mmrunk, html[data-theme="dark"] #cmp .mmrunc { color: #93c5fd; }
+  html[data-theme="dark"] #cmp .mmrun.done { background: #052e16; border-color: #166534; }
+  #cmp #mmaibar .mmai { margin: 6px 0 4px; }
+  #cmp .mmfastbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
+  #cmp .mmfastbar.unsure { padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
+  #cmp .mmtag.fast { background: #dbeafe; color: #1d4ed8; }
