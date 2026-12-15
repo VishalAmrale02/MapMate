@@ -262,3 +262,25 @@
   #cmp .mmfastbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
   #cmp .mmfastbar.unsure { padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
   #cmp .mmtag.fast { background: #dbeafe; color: #1d4ed8; }
+  /* Paste rows tab, preview table, hide / show */
+  #cmp .mmfoldbar { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; min-height: 22px; }
+  #cmp .mmfoldbar #cmpinsum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cmp .mmpaste { margin: 6px 0 4px; }
+  #cmp .mmph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 6px; } #cmp .mmph .sp { flex: 1; }
+  #cmp #mmptext { width: 100%; min-height: 120px; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px 12px; border: 1px solid #d5dbe5; border-radius: 10px; white-space: pre; overflow: auto; resize: vertical; box-sizing: border-box; }
+  #cmp .mmptbl td { padding: 3px 4px; } #cmp .mmptbl td:first-child { color: var(--ink-3, #667085); text-align: center; width: 28px; }
+  #cmp .mmptbl input { width: 100%; min-width: 80px; box-sizing: border-box; padding: 4px 6px; font-size: 12.5px; border: 1px solid transparent; border-radius: 6px; background: transparent; }
+  #cmp .mmptbl input:hover { border-color: #d5dbe5; } #cmp .mmptbl input:focus { border-color: var(--accent); background: #fff; outline: none; }
+  #cmp .mmptbl input.bad { border-color: #f87171; background: #fef2f2; }
+  #cmp .mmptbl tr.mmpover { opacity: .45; }
+  #cmp .mmptbl td:nth-child(2) input { min-width: 170px; } #cmp .mmptbl td:nth-child(3) input { min-width: 190px; }
+  #cmp .mmids { margin: 8px 0 10px; padding: 8px 12px; border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; background: #f8fafc; }
+  #cmp .mmids table { font-size: 12.5px; }
+  #cmp .mmresbar { display: flex; align-items: center; gap: 12px; }
+  .mmfoldhide { display: none !important; }
+  #cmp .mmfoldc { background: transparent; border: 0; box-shadow: none; color: var(--ink-3, #667085); padding: 0 6px 0 0; font-size: 13px; cursor: pointer; min-width: 0; }
+  #cmp .mmfoldc:hover { background: transparent; color: var(--accent); }
+  #cmp .pcard.folded > :not(.ptitle) { display: none !important; }
+  .mmhrows { font-size: 12px; color: var(--ink-3, #667085); margin-top: 2px; }
+  html[data-theme="dark"] #cmp #mmptext { background: #0f172a; color: #e2e8f0; border-color: #334155; } html[data-theme="dark"] #cmp .mmids { background: #0f172a; border-color: #334155; }
+  html[data-theme="dark"] #cmp .mmptbl input:focus { background: #0f172a; }

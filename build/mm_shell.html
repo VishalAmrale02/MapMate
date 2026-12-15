@@ -62,9 +62,19 @@
 <main class="wrap">
   <section class="card" id="cmp" data-page="compare">
     <div class="cmphead"><h2>Compare hotels</h2>
-      <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button></div></div>
+      <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button><button type="button" data-intab="paste" aria-pressed="false" title="Paste 2 or more rows copied from Excel (with or without the header row)">Paste rows</button></div></div>
     <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Fast check</b> gives a result in about 30 seconds (audit rules + open web data). <b>Full audit</b> sends the hotels to the audit runner (same research and rules as the <b id="cmpmode"></b> audit, including Booking.com, Expedia and Hotels.com). Both are saved in your history.</p>
+    <div class="mmfoldbar"><button type="button" class="link" data-fold="in" data-what="hotels"></button><span class="sub" id="cmpinsum"></span></div>
+    <div data-foldbox="in">
     <div id="cmphotels"></div>
+    <div id="mmpaste" class="mmpaste hidden">
+      <div class="mmph"><label for="mmptext"><b>Paste the hotels</b></label> <span class="sub">two or more rows copied from Excel (with or without the header row), or blocks of text, one hotel per block</span>
+        <span class="sp"></span><label class="sub">Check as <select id="mmpmode"><option value="dup">Duplicate and Mapping</option><option value="rej">Rejected and Add New</option></select></label>
+        <button type="button" class="link" data-fold="ptext" data-what="pasted text"></button> <button type="button" class="sm ghost" id="mmpclear">Clear paste</button></div>
+      <div data-foldbox="ptext"><textarea id="mmptext" rows="6" spellcheck="false" placeholder="Paste here (Ctrl+V): rows from a Duplicate Review, Rejected Duplicate, Manual Mapping or Add New file, with or without the header row. Names and addresses only work too."></textarea></div>
+      <div id="mmpprev"></div>
+    </div>
+    </div>
     <div class="cmpbar">
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn" id="cmpfast" title="Audit rules + OpenStreetMap, Wikidata and Wikipedia. Does not use your daily full audits.">Fast check <span class="btnsub">about 30 seconds</span></button>
@@ -77,7 +87,7 @@
     </div>
     <div class="mmrun hidden" id="mmrun" role="status" aria-live="polite"><div class="mmrunt"><span class="spin" id="mmrunspin" aria-hidden="true"></span><span class="mmrunk" id="mmrunkind"></span><span id="mmrunstep"></span><span class="mmrunc" id="mmrunclk">Running… 0:00</span></div><div class="mmbar"><i id="mmrunbar"></i></div></div>
     <div id="mmaibar"></div>
-    <div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div>
+    <div class="mmresbar"><div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div><button type="button" class="link" data-fold="res" data-what="results"></button></div>
     <div id="cmpout"></div>
     <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub">Map © OpenStreetMap contributors. Dashed line = at least one pin is only approximate (city level).</div></div>
   </section>

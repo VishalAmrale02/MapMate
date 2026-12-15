@@ -1003,6 +1003,28 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .mmfastbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
   #cmp .mmfastbar.unsure { padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
   #cmp .mmtag.fast { background: #dbeafe; color: #1d4ed8; }
+  /* Paste rows tab, preview table, hide / show */
+  #cmp .mmfoldbar { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; min-height: 22px; }
+  #cmp .mmfoldbar #cmpinsum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cmp .mmpaste { margin: 6px 0 4px; }
+  #cmp .mmph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 6px; } #cmp .mmph .sp { flex: 1; }
+  #cmp #mmptext { width: 100%; min-height: 120px; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px 12px; border: 1px solid #d5dbe5; border-radius: 10px; white-space: pre; overflow: auto; resize: vertical; box-sizing: border-box; }
+  #cmp .mmptbl td { padding: 3px 4px; } #cmp .mmptbl td:first-child { color: var(--ink-3, #667085); text-align: center; width: 28px; }
+  #cmp .mmptbl input { width: 100%; min-width: 80px; box-sizing: border-box; padding: 4px 6px; font-size: 12.5px; border: 1px solid transparent; border-radius: 6px; background: transparent; }
+  #cmp .mmptbl input:hover { border-color: #d5dbe5; } #cmp .mmptbl input:focus { border-color: var(--accent); background: #fff; outline: none; }
+  #cmp .mmptbl input.bad { border-color: #f87171; background: #fef2f2; }
+  #cmp .mmptbl tr.mmpover { opacity: .45; }
+  #cmp .mmptbl td:nth-child(2) input { min-width: 170px; } #cmp .mmptbl td:nth-child(3) input { min-width: 190px; }
+  #cmp .mmids { margin: 8px 0 10px; padding: 8px 12px; border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; background: #f8fafc; }
+  #cmp .mmids table { font-size: 12.5px; }
+  #cmp .mmresbar { display: flex; align-items: center; gap: 12px; }
+  .mmfoldhide { display: none !important; }
+  #cmp .mmfoldc { background: transparent; border: 0; box-shadow: none; color: var(--ink-3, #667085); padding: 0 6px 0 0; font-size: 13px; cursor: pointer; min-width: 0; }
+  #cmp .mmfoldc:hover { background: transparent; color: var(--accent); }
+  #cmp .pcard.folded > :not(.ptitle) { display: none !important; }
+  .mmhrows { font-size: 12px; color: var(--ink-3, #667085); margin-top: 2px; }
+  html[data-theme="dark"] #cmp #mmptext { background: #0f172a; color: #e2e8f0; border-color: #334155; } html[data-theme="dark"] #cmp .mmids { background: #0f172a; border-color: #334155; }
+  html[data-theme="dark"] #cmp .mmptbl input:focus { background: #0f172a; }
 
 </style>
 <script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
@@ -1049,9 +1071,19 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <main class="wrap">
   <section class="card" id="cmp" data-page="compare">
     <div class="cmphead"><h2>Compare hotels</h2>
-      <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button></div></div>
+      <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button><button type="button" data-intab="paste" aria-pressed="false" title="Paste 2 or more rows copied from Excel (with or without the header row)">Paste rows</button></div></div>
     <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Fast check</b> gives a result in about 30 seconds (audit rules + open web data). <b>Full audit</b> sends the hotels to the audit runner (same research and rules as the <b id="cmpmode"></b> audit, including Booking.com, Expedia and Hotels.com). Both are saved in your history.</p>
+    <div class="mmfoldbar"><button type="button" class="link" data-fold="in" data-what="hotels"></button><span class="sub" id="cmpinsum"></span></div>
+    <div data-foldbox="in">
     <div id="cmphotels"></div>
+    <div id="mmpaste" class="mmpaste hidden">
+      <div class="mmph"><label for="mmptext"><b>Paste the hotels</b></label> <span class="sub">two or more rows copied from Excel (with or without the header row), or blocks of text, one hotel per block</span>
+        <span class="sp"></span><label class="sub">Check as <select id="mmpmode"><option value="dup">Duplicate and Mapping</option><option value="rej">Rejected and Add New</option></select></label>
+        <button type="button" class="link" data-fold="ptext" data-what="pasted text"></button> <button type="button" class="sm ghost" id="mmpclear">Clear paste</button></div>
+      <div data-foldbox="ptext"><textarea id="mmptext" rows="6" spellcheck="false" placeholder="Paste here (Ctrl+V): rows from a Duplicate Review, Rejected Duplicate, Manual Mapping or Add New file, with or without the header row. Names and addresses only work too."></textarea></div>
+      <div id="mmpprev"></div>
+    </div>
+    </div>
     <div class="cmpbar">
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn" id="cmpfast" title="Audit rules + OpenStreetMap, Wikidata and Wikipedia. Does not use your daily full audits.">Fast check <span class="btnsub">about 30 seconds</span></button>
@@ -1064,7 +1096,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
     <div class="mmrun hidden" id="mmrun" role="status" aria-live="polite"><div class="mmrunt"><span class="spin" id="mmrunspin" aria-hidden="true"></span><span class="mmrunk" id="mmrunkind"></span><span id="mmrunstep"></span><span class="mmrunc" id="mmrunclk">Running… 0:00</span></div><div class="mmbar"><i id="mmrunbar"></i></div></div>
     <div id="mmaibar"></div>
-    <div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div>
+    <div class="mmresbar"><div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div><button type="button" class="link" data-fold="res" data-what="results"></button></div>
     <div id="cmpout"></div>
     <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub">Map © OpenStreetMap contributors. Dashed line = at least one pin is only approximate (city level).</div></div>
   </section>
@@ -1111,7 +1143,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-15-1121';
+const BUILD = 'mapmate-2026-12-15-1251';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -1323,6 +1355,7 @@ function cmpListPair(i, j) {   // same site + same ID = same listing; same site 
   return { same, dbl };
 }
 function cmpPaintInputs() {
+  if (PASTE.on) { mmAiBar(); mmFoldApply(); return; }   // the Paste rows tab has its own box and preview
   $('cmphotels').innerHTML = CMP.hotels.map((h, i) => {
     const n = CMP_SITES.filter(s => h.links[s]).length, open = CMP.lopen[i];
     return `<div class="hrow"><span class="hn">${i + 1}</span><div class="hin"><input type="text" data-cmpi="${i}" value="${esc(h.t)}" placeholder="${i ? 'e.g. the same hotel written differently' : 'e.g. Hosteria Vegetariana, Junín Department, Merlo, AR, 5881'}" aria-label="Hotel ${i + 1}" autocomplete="off"><div class="parsed" id="cmpp${i}">${cmpFields(cmpParse(h.t))}</div>
@@ -1333,7 +1366,7 @@ function cmpPaintInputs() {
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
-  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar();
+  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar(); mmFoldApply();
 }
 function cmpOpen() {
   $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate';
@@ -1461,7 +1494,7 @@ function cmpBuildPairs(hs, mode) {
   });
 }
 async function cmpRun(withWeb, audit, fast) {
-  const hs = CMP.hotels.map(h => cmpParse(h.t));
+  const hs = CMP.hotels.map(mmHotel);
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
   const mode0 = MODE === 'rej' ? 'rej' : 'dup';
@@ -1579,6 +1612,7 @@ async function cmpLookup(h, signal) {
       if (g[0]) { out.loc = { lat: +g[0].lat, lon: +g[0].lon, level, label: g[0].display_name }; break; }
     }
   }
+  if (h.Lat != null && h.Long != null) out.loc = { lat: +h.Lat, lon: +h.Long, level: 'given', label: 'coordinates from the pasted row' };   // the row's own coordinates win
   return out;
 }
 
@@ -1697,7 +1731,7 @@ function cmpPaint() {   // the audit card first (with its loading state from the
   document.querySelectorAll('#cmpout [data-cmpfix]').forEach(b => b.onclick = () => mmFix(MM.cur && MM.cur.id, +b.dataset.mmpair, R, b.dataset.mmsrc));
   mmWire($('cmpout'));
   document.querySelectorAll('[data-audcp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.audcp); toast('Reason copied.'); } catch (e) { prompt('Copy the reason:', b.dataset.audcp); } });
-  cmpPaintFb();
+  cmpPaintFb(); mmFoldApply();
   if (CMP.tab === 'map') cmpMap();
 }
 function cmpExtraHtml(R) {   // only what the audit card does not already show
@@ -1803,7 +1837,7 @@ async function cmpMap() {
   const R = CMP.res, W = CMP.web; if (!R) return;
   const pts = R.hs.map((h, i) => W && W[i] && W[i].loc ? { i, ...W[i].loc } : null);
   const lines = [];
-  R.hs.forEach((h, i) => { const x = pts[i]; lines.push(`<div><b>${i + 1}. ${esc(h.HotelName)}</b>: ${x ? (x.level === 'city' ? 'approximate (city level)' : x.level === 'hotel' ? 'hotel found on OpenStreetMap' : 'located from the address') : !W ? 'not located yet' : W[i].state === 'done' ? 'Location not found' : W[i].state === 'checking' || W[i].state === 'waiting' ? 'locating…' : 'not located (web check stopped)'}</div>`); });
+  R.hs.forEach((h, i) => { const x = pts[i]; lines.push(`<div><b>${i + 1}. ${esc(h.HotelName)}</b>: ${x ? (x.level === 'city' ? 'approximate (city level)' : x.level === 'hotel' ? 'hotel found on OpenStreetMap' : x.level === 'given' ? 'coordinates from the pasted row' : 'located from the address') : !W ? 'not located yet' : W[i].state === 'done' ? 'Location not found' : W[i].state === 'checking' || W[i].state === 'waiting' ? 'locating…' : 'not located (web check stopped)'}</div>`); });
   R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) { const d = cmpDist(a, b), city = a.level === 'city' || b.level === 'city'; lines.push(`<div>${p.i + 1} → ${p.j + 1}: <b>${cmpKm(d)}</b> ${cmpDir(a, b)}${city ? ' <span class="sub">(approximate)</span>' : d < 200 ? ' <span class="okm">very close</span>' : d > 1000 ? ' <span class="mis">far apart</span>' : ''}</div>`); } });
   $('cmpmapinfo').innerHTML = lines.join('');
   const have = pts.filter(Boolean);
@@ -1818,7 +1852,12 @@ async function cmpMap() {
   if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
   else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }
-function cmpText() { return cmpAudText() + cmpText0(); }
+function cmpText() {
+  const R = CMP.res, hs = (R && R.hs) || (CMP_AUD.R && CMP_AUD.R.hs) || [], F = MM.free;
+  const fast = F && F.state === 'done' && (F.rows || []).length && !(CMP_AUD.st && CMP_AUD.st.status === 'done')
+    ? F.rows.map((x, n) => { const p = (R && R.pairs[n]) || { i: 0, j: 1 }; return x ? `${F.reason === 'fast' ? 'Fast check' : 'Free check'}${hs.length > 2 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${x.verdict} (${x.confidence}) - ${x.why}` : ''; }).filter(Boolean).join('\n') + '\n\n' : '';
+  return mmIdsText(hs) + fast + cmpAudText() + cmpText0();
+}
 function cmpText0() {
   const R = CMP.res; if (!R) return '';
   const W = CMP.web, out = [`MapMate quick look - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
@@ -1934,6 +1973,211 @@ $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
 $('cmpclear').onclick = () => { CMP_AUD.gen++; cmpAudStop(); MM.cur = null; MM.reuse = null; CMP.qlOpen = false; if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); mmRunEnd(true); };
 document.querySelectorAll('[data-cmptab]').forEach(b => b.onclick = () => { CMP.tab = b.dataset.cmptab; cmpPaint(); });
+
+// ---------- Paste rows: hotels copied from Excel as they are (with or without the header row), detected automatically ----------
+// The working files (Duplicate Review, Rejected Duplicate, Manual Mapping, Add New) all share this column order; a copied row
+// usually ends at Phones (34 columns) because the later columns are empty.
+const MM_FILE_COLS = ['UserName', 'CreatedOn', 'ModifiedOn', 'IsPostalCodeMismatch', 'IsRatingMismatch', 'IsCityMismatch', 'IsCountryMismatch', 'NameScore', 'AddressScore', 'IsSuspectedBadMap', 'Distance', 'RatingDifference', 'IsBadMap', 'IsPropertyTypeMismatch', 'IsNumbersMismatchInName', 'IsFirstAddressNumberMatch', 'IsPhoneNumberMismatched', 'ExtMasterId', 'UnicaId', 'SupplierName', 'SupplierHotelId', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'StarRating', 'Lat', 'Long', 'Phones', 'Fax', 'Email', 'Website', 'NumberOfRooms', 'CheckInEndTime', 'CheckInBeginTime', 'CheckOutTime', 'PropertyType', 'MasterPropertyType', 'MasterChainName', 'GooglePlusCode'];
+const MM_LAYOUTS = [['working file', MM_FILE_COLS], ['Compare upload', CMP_AUD_COLS]];
+const MM_KEEP = ['HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'UnicaId', 'ExtMasterId', 'SupplierName', 'SupplierHotelId', 'Lat', 'Long', 'Phones', 'Website', 'Email', 'StarRating', 'PropertyType'];
+const mmNorm = k => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const MM_ALIAS = (() => {
+  const m = new Map(MM_FILE_COLS.map(c => [mmNorm(c), c]));
+  [[['name', 'hotel', 'propertyname', 'hotelnames'], 'HotelName'], [['address', 'address1', 'addressline1', 'street', 'streetaddress'], 'Line1'], [['address2', 'addressline2'], 'Line2'],
+   [['city', 'town'], 'CityName'], [['state', 'province', 'region'], 'StateName'], [['zip', 'postalcode', 'postcode', 'pincode', 'postal'], 'ZipCode'], [['cc', 'country2'], 'CountryCode'],
+   [['country'], 'CountryName'], [['unica', 'unicaid', 'unicaids'], 'UnicaId'], [['masterid', 'master'], 'ExtMasterId'], [['supplier'], 'SupplierName'],
+   [['supplierid', 'supplierhotelcode', 'hotelid', 'hotelcode', 'supplierhotelids'], 'SupplierHotelId'], [['latitude'], 'Lat'], [['lng', 'lon', 'longitude'], 'Long'],
+   [['phone', 'telephone', 'tel'], 'Phones'], [['url', 'web', 'site'], 'Website'], [['stars', 'star', 'rating'], 'StarRating']].forEach(([ks, v]) => ks.forEach(k => m.set(k, v)));
+  return m;
+})();
+const MT = {
+  email: v => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v), date: v => /^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}/.test(v), bool: v => /^(true|false)$/i.test(v),
+  num: v => /^-?\d+([.,]\d+)?$/.test(v), id: v => /^\d{5,10}$/.test(v) || v === '0', cc: v => /^[A-Z]{2}$/.test(v),
+  lat: v => /^-?\d{1,2}[.,]\d{3,}$/.test(v) && Math.abs(+v.replace(',', '.')) <= 90, lon: v => /^-?\d{1,3}[.,]\d{3,}$/.test(v) && Math.abs(+v.replace(',', '.')) <= 180, text: v => /\p{L}/u.test(v),
+};
+function mmColScore(col, v) {   // how well a cell fits a column of the layout (used only when there is no header row)
+  if (v === '') return 0;
+  switch (col) {
+    case 'UserName': return MT.email(v) ? 3 : -1;
+    case 'CreatedOn': case 'ModifiedOn': return MT.date(v) ? 2 : -1;
+    case 'ExtMasterId': case 'UnicaId': return MT.id(v) ? 2 : -2;
+    case 'HotelName': return MT.text(v) && !MT.email(v) && !MT.bool(v) && !MT.date(v) ? 1.5 : -3;
+    case 'Line1': case 'CityName': return MT.text(v) && !MT.bool(v) ? 0.5 : -1;
+    case 'CountryCode': return MT.cc(v) ? 3 : -2;
+    case 'CountryName': return CMP_COUNTRY.has(v.toLowerCase()) ? 3 : -1;
+    case 'Lat': return MT.lat(v) ? 3 : -2;
+    case 'Long': return MT.lon(v) ? 3 : -2;
+    case 'StarRating': return MT.num(v) && +v <= 7 ? 1 : -1;
+    case 'Website': return /^https?:|^www\./i.test(v) ? 2 : -1;
+    case 'Email': return MT.email(v) ? 1 : -1;
+    case 'Phones': case 'Fax': return /^[+\d][\d\s()+-]{5,}$/.test(v) ? 1 : -0.5;
+    case 'SupplierName': return MT.text(v) && !MT.bool(v) ? 0.5 : -1;
+    case 'SupplierHotelId': return 0.2;
+    default:
+      if (/^Is/.test(col)) return MT.bool(v) ? 1 : -1;
+      if (['NameScore', 'AddressScore', 'Distance', 'RatingDifference'].includes(col)) return MT.num(v) ? 0.5 : -1;
+      return 0;
+  }
+}
+function mmTsv(text) {   // Excel copy: tab-separated, a cell with a line break is quoted
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && cell === '') q = true;
+    else if (c === '\t') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.map(r => r.map(x => x.replace(/\s+/g, ' ').trim())).filter(r => r.some(x => x !== ''));
+}
+function mmClean(o) {   // a detected row -> the hotel fields Compare uses (empty / null cells dropped, coordinates as numbers)
+  const h = {};
+  MM_KEEP.forEach(k => { let v = o[k]; if (v == null) return; v = String(v).trim(); if (!v || /^(null|none|n\/a|-)$/i.test(v)) return; h[k] = v; });
+  const cn = s => CMP_COUNTRY.get(String(s).toLowerCase());
+  if (h.CountryName && cn(h.CountryName)) h.CountryName = cn(h.CountryName);
+  if (!h.CountryName && h.CountryCode && cn(h.CountryCode)) h.CountryName = cn(h.CountryCode);
+  const lat = h.Lat != null ? +String(h.Lat).replace(',', '.') : NaN, lon = h.Long != null ? +String(h.Long).replace(',', '.') : NaN;
+  if (isFinite(lat) && isFinite(lon) && (lat || lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { h.Lat = lat; h.Long = lon; } else { delete h.Lat; delete h.Long; }
+  if (h.ExtMasterId === '0') delete h.ExtMasterId;
+  if (h.UnicaId === '0') delete h.UnicaId;
+  if (!h.UnicaId && h.ExtMasterId) h.UnicaId = h.ExtMasterId;
+  if (h.ExtMasterId && h.ExtMasterId === h.UnicaId) delete h.ExtMasterId;
+  return h;
+}
+function mmFromText(t) {   // a free-text hotel: the Compare tab's own parser + ids / coordinates / country code found by pattern
+  let s = String(t || ''); const extra = {};
+  const ll = s.match(/(-?\d{1,2}[.]\d{3,})\s*[,;\t ]\s*(-?\d{1,3}[.]\d{3,})/);
+  if (ll && Math.abs(+ll[1]) <= 90 && Math.abs(+ll[2]) <= 180) { extra.Lat = ll[1]; extra.Long = ll[2]; s = s.replace(ll[0], ' '); }
+  const id = s.match(/(?:^|[\s,;\t])(?:unica\s*id\s*:?\s*)?(\d{7,9})(?=$|[\s,;\t])/i);
+  if (id) { extra.UnicaId = id[1]; s = s.replace(id[0], ' '); }
+  s = s.replace(/\s*[,;]\s*[,;]\s*/g, ', ').replace(/^[\s,;]+|[\s,;]+$/g, '');
+  const h = cmpParse(s);
+  return h ? mmClean({ ...h, ...extra }) : null;
+}
+function mmDetect(text) {   // -> { rows: [hotel], how: text shown under the box }
+  text = String(text || '').replace(/\r\n?/g, '\n');
+  if (!text.trim()) return { rows: [], how: '' };
+  if (text.includes('\t')) {
+    const T = mmTsv(text);
+    const hi = T.findIndex(r => { const f = r.map(c => MM_ALIAS.get(mmNorm(c))); return f.includes('HotelName') && f.filter(Boolean).length >= 3; });
+    if (hi >= 0) {   // header row: the column names decide
+      const map = T[hi].map(c => MM_ALIAS.get(mmNorm(c)) || null), rows = [];
+      T.slice(hi + 1).forEach(r => { const o = {}; r.forEach((v, k) => { const f = map[k]; if (f && o[f] == null && v !== '') o[f] = v; }); const h = mmClean(o); if (h.HotelName) rows.push(h); });
+      return { rows, how: `Header row found: ${map.filter(Boolean).length} columns read by name.` };
+    }
+    // no header: try the working-file layouts at every column offset (a copy may start at any column)
+    let best = null;
+    for (const [lname, cols] of MM_LAYOUTS) {
+      const hn = cols.indexOf('HotelName');
+      for (let off = -hn; off < cols.length; off++) {
+        let sc = 0, ok = true;
+        for (const r of T) {
+          const ni = hn - off; if (ni < 0 || ni >= r.length || !MT.text(r[ni] || '')) { ok = false; break; }
+          r.forEach((v, k) => { const col = cols[k + off]; sc += col ? mmColScore(col, v) : (v ? -0.5 : 0); });
+        }
+        if (ok && (!best || sc > best.sc)) best = { sc, off, cols, lname };
+      }
+    }
+    if (best && best.sc / T.length >= 5) {
+      const rows = T.map(r => { const o = {}; r.forEach((v, k) => { const col = best.cols[k + best.off]; if (col) o[col] = v; }); return mmClean(o); }).filter(h => h.HotelName);
+      const first = best.cols[Math.max(0, best.off)];
+      return { rows, how: `No header row: columns matched to the ${best.lname} layout (the copy starts at ${first}). Check the preview.` };
+    }
+    return { rows: T.map(r => mmFromText(r.filter(Boolean).join('\t'))).filter(Boolean), how: 'Rows without a known layout: each row read as name, address, city and country.' };
+  }
+  const lines = text.split('\n').map(x => x.trim());
+  const blocks = text.split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(b => b.length);
+  if (blocks.length >= 2 && blocks.some(b => b.length > 1)) return { rows: blocks.map(b => mmFromText(b.join(', '))).filter(Boolean), how: `${blocks.length} blocks of text: one hotel per block.` };
+  return { rows: lines.filter(Boolean).map(mmFromText).filter(Boolean), how: 'One hotel per line.' };
+}
+// ---------- the tab, the preview table and how the rows feed Compare ----------
+const PASTE = { on: false, text: '', rows: [], how: '' };
+const mmHotel = h => h && h.row ? (h.row.HotelName ? { ...h.row } : null) : cmpParse(h && h.t);
+const mmRowLine = r => [r.HotelName, r.Line1, r.Line2, r.CityName, r.StateName, r.ZipCode, r.CountryName].filter(Boolean).join(', ');
+const MM_PCOLS = [['HotelName', 'Hotel name'], ['Line1', 'Address'], ['CityName', 'City'], ['CountryName', 'Country'], ['UnicaId', 'UnicaId'], ['SupplierName', 'Supplier'], ['SupplierHotelId', 'Supplier ID'], ['LatLong', 'Lat, Long']];
+function mmPasteSync() {   // the detected rows become the hotels Compare runs on (same Compare as the other tabs)
+  if (!PASTE.on) return;
+  const max = MM.maxHotels();
+  CMP.hotels = PASTE.rows.slice(0, max).map(r => ({ t: mmRowLine(r), links: {}, row: r }));
+  while (CMP.hotels.length < 2) CMP.hotels.push(cmpNew());
+  mmAiBar();
+}
+function mmPastePaint() {
+  const box = $('mmpaste'); if (!box) return;
+  const max = MM.maxHotels(), R = PASTE.rows;
+  const cell = (r, i, k) => { const v = k === 'LatLong' ? (r.Lat != null ? `${r.Lat}, ${r.Long}` : '') : (r[k] ?? '');
+    return `<td><input type="text" data-pe="${i}" data-pk="${k}" value="${esc(String(v))}" aria-label="${esc(k)} of row ${i + 1}"${k === 'HotelName' && !v ? ' class="bad"' : ''}></td>`; };
+  $('mmpprev').innerHTML = R.length ? `<div class="mmph"><b>Detected ${R.length} hotel${R.length === 1 ? '' : 's'}</b> <span class="sub">${esc(PASTE.how)} Click a cell to correct it.</span>
+      <button type="button" class="link" data-fold="pprev" data-what="preview"></button></div>
+    <div data-foldbox="pprev"><div class="tbl-wrap"><table class="mmtbl mmptbl"><thead><tr><th>#</th>${MM_PCOLS.map(([, t]) => `<th>${t}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${R.map((r, i) => `<tr class="${i >= max ? 'mmpover' : ''}"><td>${i + 1}</td>${MM_PCOLS.map(([k]) => cell(r, i, k)).join('')}<td><button type="button" class="sm ghost" data-prm="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+    ${R.length > max ? `<div class="msg bad">Only the first ${max} rows are compared (the audit runner takes up to ${max} hotels in one Compare). Remove rows to choose.</div>` : ''}
+    ${R.length === 1 ? '<div class="msg bad">Paste at least 2 hotels.</div>' : ''}${R.length >= 3 && R.length <= max ? `<div class="sub">${R.length} hotels: compared as a group (every pair), like "Add hotel".</div>` : ''}
+    ${R.some(r => !r.HotelName) ? '<div class="msg bad">A row has no hotel name: type it in the red cell or remove the row.</div>' : ''}</div>`
+    : (PASTE.text.trim() ? '<div class="msg bad">No hotel found in the paste.</div>' : '');
+  box.querySelectorAll('[data-pe]').forEach(x => x.onchange = () => {
+    const r = PASTE.rows[+x.dataset.pe], k = x.dataset.pk, v = x.value.trim();
+    if (k === 'LatLong') { const m = v.match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/); Object.assign(r, mmClean({ ...r, Lat: m ? m[1] : null, Long: m ? m[2] : null })); if (!m) { delete r.Lat; delete r.Long; } }
+    else if (v) { r[k] = v; if (k === 'CountryName') Object.assign(r, mmClean(r)); } else delete r[k];
+    mmPasteSync(); mmPastePaint(); });
+  box.querySelectorAll('[data-prm]').forEach(b => b.onclick = () => { PASTE.rows.splice(+b.dataset.prm, 1); mmPasteSync(); mmPastePaint(); });
+  mmFoldApply();
+}
+function mmPasteRead() { const d = mmDetect(PASTE.text); PASTE.rows = d.rows; PASTE.how = d.how; mmPasteSync(); mmPastePaint(); }
+function mmInputTab(paste) {   // "Paste rows" tab on / off; the typed hotels are kept for when you come back
+  if (paste === PASTE.on) return;
+  if (paste) { CMP.typed = CMP.hotels.filter(h => !h.row); PASTE.on = true; mmPasteSync(); }
+  else { PASTE.on = false; CMP.hotels = CMP.typed && CMP.typed.length >= 2 ? CMP.typed : [cmpNew(), cmpNew()]; }
+  mmPaintInputTab(); cmpPaintInputs();
+}
+function mmPaintInputTab() {
+  $('cmphotels').classList.toggle('hidden', PASTE.on); $('cmpadd').classList.toggle('hidden', PASTE.on); $('mmpaste').classList.toggle('hidden', !PASTE.on);
+  const b = document.querySelector('.mmmodes [data-intab]'); if (b) { b.setAttribute('aria-pressed', PASTE.on ? 'true' : 'false'); b.classList.toggle('on', PASTE.on); }
+  document.querySelectorAll('.mmmodes [data-mode]').forEach(x => { const on = !PASTE.on && x.dataset.mode === MODE; x.setAttribute('aria-pressed', on ? 'true' : 'false'); x.classList.toggle('on', on); });
+  const s = $('mmpmode'); if (s) s.value = MODE;
+  if (PASTE.on) { $('mmptext').value = PASTE.text; mmPastePaint(); }
+}
+// ---------- what was pasted, shown with the result, kept in History, and in "Copy result" ----------
+const mmHasIds = hs => (hs || []).some(h => h && (h.UnicaId || h.SupplierHotelId || h.SupplierName || h.Lat != null));
+function mmIdsHtml(R) {
+  const hs = R.hs || []; if (!mmHasIds(hs)) return '';
+  const pd = cmpPairs(hs.length).map(([i, j]) => { const a = hs[i], b = hs[j]; return a.Lat != null && b.Lat != null ? `${i + 1} → ${j + 1}: <b>${cmpKm(cmpDist({ lat: a.Lat, lon: a.Long }, { lat: b.Lat, lon: b.Long }))}</b>` : ''; }).filter(Boolean);
+  return `<div class="mmids"><div class="mmph"><b>Pasted rows</b> <span class="sub">which row is which</span> <button type="button" class="link" data-fold="ids" data-what="rows"></button></div>
+    <div data-foldbox="ids"><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>#</th><th>Hotel</th><th>UnicaId</th><th>Supplier</th><th>Supplier ID</th><th>Lat, Long</th></tr></thead><tbody>
+    ${hs.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.HotelName)} <span class="sub">${esc([h.CityName, h.CountryName].filter(Boolean).join(', '))}</span></td><td>${esc(h.UnicaId || '')}</td><td>${esc(h.SupplierName || '')}</td><td>${esc(h.SupplierHotelId || '')}</td><td>${h.Lat != null ? `${h.Lat}, ${h.Long}` : ''}</td></tr>`).join('')}</tbody></table></div>
+    ${pd.length ? `<div class="sub">Distance from the pasted coordinates: ${pd.join(' · ')}</div>` : ''}</div></div>`;
+}
+function mmIdsText(hs) {
+  if (!mmHasIds(hs)) return '';
+  return hs.map((h, i) => `Hotel ${i + 1}: ${h.HotelName}` + [h.UnicaId && `UnicaId ${h.UnicaId}`, h.SupplierName && `Supplier ${h.SupplierName}`, h.SupplierHotelId && `Supplier ID ${h.SupplierHotelId}`, h.Lat != null && `Lat, Long ${h.Lat}, ${h.Long}`].filter(Boolean).map(x => ' · ' + x).join('')).join('\n') + '\n\n';
+}
+// ---------- hide / show (input area, result area, each result card, pasted data in History); remembered while the page is open ----------
+const MM_FOLD = {};
+const mmFolded = (k, def) => k in MM_FOLD ? MM_FOLD[k] : !!def;
+function mmFoldApply() {
+  document.querySelectorAll('#cmpout .pcard').forEach((c, n) => {   // a small arrow on every result card
+    const t = c.querySelector('.ptitle'); if (!t) return;
+    if (!t.querySelector('.mmfoldc')) t.insertAdjacentHTML('afterbegin', `<button type="button" class="mmfoldc" data-fold="card${n}" data-what="this result"></button>`);
+    c.classList.toggle('folded', mmFolded('card' + n));
+  });
+  document.querySelectorAll('[data-foldbox]').forEach(b => b.classList.toggle('hidden', mmFolded(b.dataset.foldbox, b.dataset.folddef)));
+  document.querySelectorAll('[data-fold]').forEach(b => { const f = mmFolded(b.dataset.fold, b.dataset.folddef);
+    b.textContent = b.classList.contains('mmfoldc') ? (f ? '▸' : '▾') : `${f ? '▸ Show' : '▾ Hide'} ${b.dataset.what || ''}`.trim();
+    b.setAttribute('aria-expanded', f ? 'false' : 'true'); if (b.classList.contains('mmfoldc')) b.setAttribute('aria-label', (f ? 'Show ' : 'Hide ') + (b.dataset.what || '')); });
+  const sum = $('cmpinsum'); if (sum) { const hs = CMP.hotels.map(mmHotel).filter(Boolean); sum.textContent = mmFolded('in') ? (hs.length ? hs.map((h, i) => `${i + 1}. ${h.HotelName}`).join('  ·  ') : 'No hotels entered') : ''; }
+  const rb = document.querySelector('[data-fold="res"]'); if (rb) rb.classList.toggle('hidden', !$('cmpout').innerHTML.trim());
+  const ro = mmFolded('res'); $('cmpout').classList.toggle('mmfoldhide', ro); $('cmpmapw').classList.toggle('mmfoldhide', ro);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.fold; MM_FOLD[k] = !mmFolded(k, b.dataset.folddef); mmFoldApply(); });
+document.querySelector('.mmmodes [data-intab]').onclick = () => mmInputTab(true);
+document.querySelectorAll('.mmmodes [data-mode]').forEach(b => b.addEventListener('click', () => mmInputTab(false)));
+$('mmpmode').onchange = e => { MODE = e.target.value; try { localStorage.setItem('mapmateMode', MODE); } catch (er) {} paintMode(); mmPaintInputTab(); };
+let mmPt = null;
+$('mmptext').oninput = e => { PASTE.text = e.target.value; clearTimeout(mmPt); mmPt = setTimeout(mmPasteRead, 250); };
+$('mmpclear').onclick = () => { PASTE.text = ''; PASTE.rows = []; $('mmptext').value = ''; mmPasteSync(); mmPastePaint(); $('mmptext').focus(); };
 
 // ---------- MapMate: session, Compare wiring, free check, history and admin pages ----------
 const MM_V2DB = { same: 'Same', diff: 'Different', manual: 'Need Manual Check' };
@@ -2152,6 +2396,7 @@ function paintMode() {
   document.querySelectorAll('.mmmodes [data-mode]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.mode === MODE ? 'true' : 'false'); b.classList.toggle('on', b.dataset.mode === MODE); });
   document.body.classList.toggle('mode-rej', MODE === 'rej');
   if ($('cmpmode')) $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping';
+  if (PASTE.on) mmPaintInputTab();
 }
 document.querySelectorAll('.mmmodes [data-mode]').forEach(b => b.onclick = () => { MODE = b.dataset.mode; try { localStorage.setItem('mapmateMode', MODE); } catch (e) {} paintMode(); });
 // theme (same toggle as the audit portal)
@@ -2176,7 +2421,7 @@ async function cmpAudStart(R) {
   const force = MM.force, previousOf = MM.previousOf; MM.force = false; MM.previousOf = null;
   let st;
   try {
-    st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => ({ t: h.t, links: h.links })),
+    st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
       p_pairs: mmPairs(R.hs), p_force: !!force, p_previous_of: previousOf });
   } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = e.message; cmpPaint(); mmStartFree('error', gen); } return; }
   if (CMP_AUD.gen !== gen) return;
@@ -2195,8 +2440,9 @@ async function cmpAudStart(R) {
     if (CMP_AUD.gen !== gen) return;
     const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
     const loc = i => { const x = CMP.web && CMP.web.length === R.hs.length && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
-    const row = i => { const h = R.hs[i], l = loc(i);
-      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', '', h.ZipCode || '', '', h.CountryName || '', '', l ? +l.lat.toFixed(6) : null, l ? +l.lon.toFixed(6) : null, h.Phones || '', '', '', ''].map(v => v === '' ? null : v); };
+    const row = i => { const h = R.hs[i], g = h.Lat != null && h.Long != null, l = g ? null : loc(i);
+      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), g ? 'Compare' : l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', h.StateCode || '', h.ZipCode || '', h.CountryCode || '', h.CountryName || '', h.StarRating || '',
+        g ? +h.Lat : l ? +l.lat.toFixed(6) : null, g ? +h.Long : l ? +l.lon.toFixed(6) : null, h.Phones || '', '', h.Email || '', h.Website || ''].map(v => v === '' ? null : v); };
     R.pairs.forEach(p => { rows.push(row(p.i), row(p.j)); });   // one pair = two rows, exactly like an uploaded file
     const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Compare');
     const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
@@ -2281,7 +2527,7 @@ function mmFreeHtml(R) {
 async function mmFastStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R; MM.free = { reason: 'fast', state: 'waiting' }; cmpPaint();
   let st;
-  try { st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => ({ t: h.t, links: h.links })), p_pairs: mmPairs(R.hs), p_force: !!MM.force }); }
+  try { st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }), p_pairs: mmPairs(R.hs), p_force: !!MM.force }); }
   catch (e) { if (CMP_AUD.gen === gen) { MM.free = { reason: 'fast', state: 'error', err: e.message }; cmpPaint(); } return; }
   MM.force = false;
   if (CMP_AUD.gen !== gen) return;
@@ -2307,9 +2553,9 @@ async function mmFastStart(R) {
 }
 // ---------- the two buttons and the blue progress line under them (elapsed time + step, like the audit portal) ----------
 const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
-function mmCanRun() { const hs = CMP.hotels.map(h => cmpParse(h.t)), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
-function mmGoFast() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
-function mmGoFull() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+function mmCanRun() { const hs = CMP.hotels.map(mmHotel), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
+function mmGoFast() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
+function mmGoFull() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
 function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0 }); MM.step = ''; mmRunTick(); }
 function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
 function mmRunTick() {
@@ -2345,10 +2591,11 @@ function mmRunTick() {
 setInterval(mmRunTick, 500);
 function mmAiBar() {   // Check with AI for the hotels typed on the Compare page, before or without running anything
   const b = $('mmaibar'); if (!b) return;
-  const hs = CMP.hotels.map(h => cmpParse(h.t)).filter(Boolean);
+  const hs = CMP.hotels.map(mmHotel).filter(Boolean);
   b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') : ''; mmWire(b);
 }
-function mmMainHtml(R0) {
+function mmMainHtml(R0) { return mmIdsHtml(R0) + mmMainHtml0(R0); }
+function mmMainHtml0(R0) {
   const R = R0.pairs && R0.pairs.length ? R0 : { ...R0, pairs: cmpPairs(R0.hs.length).map(([i, j]) => ({ i, j })) };
   if (MM.reuse) {
     const c = MM.reuse, pv = (c.previous || []).find(Boolean) || {};
@@ -2449,7 +2696,10 @@ async function mmOpen(id) {
   CMP_AUD.gen++; cmpAudStop(); const gen = CMP_AUD.gen;
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); }
   MODE = c.mode === 'rej' ? 'rej' : 'dup'; paintMode();
-  CMP.hotels = (c.raw || []).map(x => ({ t: x.t || '', links: x.links || {} })); if (CMP.hotels.length < 2) CMP.hotels = (c.hotels || []).map(h => ({ t: [h.HotelName, h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', '), links: {} }));
+  const pr = (c.raw || []).filter(x => x && x.row);
+  if (pr.length >= 2) { PASTE.on = false; mmInputTab(true); PASTE.text = ''; PASTE.rows = pr.map(x => x.row); PASTE.how = 'Rows from History.'; mmPasteSync(); mmPaintInputTab(); }
+  else if (PASTE.on) mmInputTab(false);
+  CMP.hotels = PASTE.on ? CMP.hotels : (c.raw || []).map(x => ({ t: x.t || '', links: x.links || {} })); if (CMP.hotels.length < 2) CMP.hotels = (c.hotels || []).map(h => ({ t: [h.HotelName, h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', '), links: {} }));
   cmpPaintInputs(); CMP.res = null; CMP.web = null; CMP.tab = 'result';
   const hs = c.hotels || [];
   Object.assign(CMP_AUD, { job: c.job_id ? { id: c.job_id } : null, rows: [], st: { status: 'none' }, err: '', at: Date.parse(c.started_at || c.created_at), R: { hs, mode: c.mode, pairs: cmpPairs(hs.length).map(([i, j]) => ({ i, j })) } });
@@ -2481,10 +2731,11 @@ async function pgHistory(all) {
     if (stale.length && !load.again) { load.again = true; await Promise.all(stale.map(c => rpc('mapmate_finish', { p_compare: c.id }).catch(() => null))); return load(); }
     load.again = false;
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
-      <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}</td>
+      <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}${mmHasIds(c.hotels_full) ? `<div><button type="button" class="link" data-fold="h${c.id}" data-folddef="1" data-what="pasted data"></button></div><div data-foldbox="h${c.id}" data-folddef="1" class="hidden mmhrows">${(c.hotels_full || []).map((h, k) => `${k + 1}. ${[h.UnicaId && 'UnicaId ' + h.UnicaId, h.SupplierName, h.SupplierHotelId && 'ID ' + h.SupplierHotelId, h.Lat != null && `${h.Lat}, ${h.Long}`, [h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}`).join('<br>')}</div>` : ''}</td>
       <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>
       <td class="mmact"><button class="sm" data-ho="${c.id}">Open</button><button class="sm ghost" data-hai="${c.id}">Check with AI</button><button class="sm ghost" data-hh="${c.id}" data-v="${c.hidden ? 0 : 1}">${c.hidden ? 'Unhide' : 'Hide'}</button>${all ? `<button class="sm ghost danger" data-hd="${c.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hl sub">${H.q ? 'Nothing matches your search.' : 'No Compares yet.'}</div>`;
+    mmFoldApply();
     box.querySelectorAll('[data-ho]').forEach(b => b.onclick = () => mmOpen(b.dataset.ho));
     box.querySelectorAll('[data-hai]').forEach(b => b.onclick = () => { const c = rows.find(x => String(x.id) === b.dataset.hai); if (!c) return;
       const hs = (c.hotels_full && c.hotels_full.length ? c.hotels_full : (c.hotels || []).map((h, k) => ({ HotelName: h, CityName: (c.cities || [])[k] || '' })));
