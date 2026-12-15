@@ -27,34 +27,39 @@ async function rpcSave(fn, args, okText) {   // writes show Saving… / Saved li
   catch (e) { paintSave('bad', 'Not saved: ' + e.message); throw e; }
 }
 
-// ---------- sign-in: email + 6-digit authenticator-app code (admins also their password) ----------
-// First time only: an admin's one-time setup link (#setup=...) -> name (+ admin password) -> scan the QR code once.
-// Then MapMate's own long session on this browser (1 year, renewed on every visit). 5 wrong tries = 15 minutes locked (database).
-// No emails are sent, so there is no email limit.
-let LSTATE = 'sign', MFA_SETUP = null, LINK = null, NEEDPW = false;
+// ---------- sign-in: email -> Proceed -> (first time) QR + first app code -> own password; (next times) password + app code ----------
+// Only emails an admin added can set up, only while not set up yet; each Proceed makes a new QR key; 10 setups per hour per email;
+// 5 wrong codes or passwords = 15 minutes locked; admins are told about every first-time setup (one-click Reset / Block).
+// Then MapMate's own session on this browser (1 year, renewed on every visit). No emails are sent.
+let LSTATE = 'email', MFA_SETUP = null, PWSET = null, LEMAIL = '', LNAME = '', LINK = null;
 const LTXT = {
-  sign: ['Sign in to MapMate', 'Type your work email and the 6-digit code from your authenticator app.', 'Sign in'],
-  setup: ['Set up your authenticator app', 'Do this once. After that you sign in with the 6-digit code from the app.', 'Finish setup and sign in'],
-  setpw: ['Welcome to MapMate', '', 'Continue'],
-  forgot: ['Lost your phone or new here?', 'Type your work email. The admins get a request and send you a one-time setup link (it also replaces a lost phone).', 'Ask the admins for a setup link'],
+  email: ['Sign in to MapMate', 'Type your work email and press Proceed.', 'Proceed'],
+  signin: ['Welcome back', 'Type your password and the 6-digit code from your authenticator app.', 'Sign in'],
+  setup: ['Set up MapMate on your phone', 'First time only. Add MapMate to your authenticator app.', 'Confirm code'],
+  setcode: ['Finish your setup', 'Type the 6-digit code from your authenticator app, then choose your password.', 'Confirm code'],
+  setpw: ['Choose your password', 'Last step. Next time you sign in with this password and the app code.', 'Save and sign in'],
+  forgot: ['Lost your phone or forgot your password?', 'Type your work email. The admins get a request and reset your sign-in; then you set up again from this page.', 'Send the request to the admins'],
 };
 function loginStep(st) {
-  LSTATE = st; if (st !== 'sign') $('lhelp').classList.add('hidden'); const [t, x, go] = LTXT[st];
-  $('loginTitle').textContent = st === 'setpw' && LINK && LINK.kind === 'reset' ? 'Reset your sign-in' : t; $('loginText').textContent = x; $('loginText').classList.toggle('hidden', !x); $('lgo').textContent = go;
-  $('lsignBox').classList.toggle('hidden', !['sign', 'forgot'].includes(st)); $('lcodeRow').classList.toggle('hidden', st !== 'sign'); $('lpassRow').classList.toggle('hidden', st !== 'sign' || !NEEDPW);
+  LSTATE = st; const [t, x, go] = LTXT[st];
+  $('loginTitle').textContent = t; $('loginText').textContent = x; $('lgo').textContent = go;
+  const who = ['signin', 'setup', 'setcode', 'setpw'].includes(st);
+  $('lemailRow').classList.toggle('hidden', who); $('lwho').classList.toggle('hidden', !who); $('lwhoEmail').textContent = LEMAIL;
+  $('lpassRow').classList.toggle('hidden', st !== 'signin'); $('lcodeRow').classList.toggle('hidden', !['signin', 'setcode'].includes(st));
   $('lsetupBox').classList.toggle('hidden', st !== 'setup'); $('lsetpwBox').classList.toggle('hidden', st !== 'setpw');
-  $('lforgot').classList.toggle('hidden', st !== 'sign'); $('lback').classList.toggle('hidden', st === 'sign' || st === 'setup');
-  setTimeout(() => ({ sign: !$('lemail').value ? $('lemail') : NEEDPW && !$('lpass').value ? $('lpass') : $('lcode'), setup: $('lscode'), setpw: !$('lnameRow').classList.contains('hidden') ? $('lname') : $('lnp1'), forgot: $('lemail') })[st].focus(), 30);
+  $('lsteps').classList.toggle('hidden', !['setup', 'setcode', 'setpw'].includes(st));
+  $('lsteps').querySelectorAll('span').forEach(x => x.classList.toggle('on', +x.dataset.s === (st === 'setpw' ? 2 : 1)));
+  $('lforgot').classList.toggle('hidden', !['email', 'signin'].includes(st)); $('lback').classList.toggle('hidden', st !== 'forgot');
+  setTimeout(() => ({ email: $('lemail'), signin: $('lpass'), setup: $('lscode'), setcode: $('lcode'), setpw: !$('lnameRow').classList.contains('hidden') ? $('lname') : $('lnp1'), forgot: $('lemail') })[st].focus(), 30);
 }
 function showLogin(msg, ok) {
   $('login').classList.remove('hidden'); document.body.classList.add('locked');
   try { $('lemail').value = $('lemail').value || localStorage.getItem('mapmateEmail') || ''; } catch (e) {}
-  loginStep('sign'); lmsg(msg || '', !ok && !!msg);
+  loginStep('email'); lmsg(msg || '', !ok && !!msg);
 }
 const lmsg = (t, bad) => { $('lmsg').textContent = t; $('lmsg').className = 'msg' + (t ? bad ? ' bad' : ' ok' : ''); };
-// password rule (admins' passwords): at least 8 characters; only a short list of the most common passwords is refused (the database checks again)
+// password rule: at least 8 characters; only a short list of the most common passwords is refused (the database checks again)
 const PW_COMMON = ['password', 'password1', 'password123', 'passw0rd', '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'qwerty123', 'qwertyuiop', 'admin123', 'administrator', 'welcome1', 'welcome123', 'iloveyou', 'abc12345', 'abcd1234', 'letmein1', 'mapmate1', 'mapmate123', 'vervotech', 'vervotech1', 'vervotech123'];
-const PW_RULES = ['At least 8 characters.'];
 function pwProblems(p) {
   p = p || '';
   if (p.length < 8) return ['At least 8 characters'];
@@ -62,90 +67,90 @@ function pwProblems(p) {
   return [];
 }
 const pwWeak = p => p && p.length >= 8 && (p.length < 10 && (/^[a-z]+$/i.test(p) || /^\d+$/.test(p)) || /^(.)\1+$/.test(p));   // only a gentle warning
-const PW_ERR = { too_short: 'The password must be at least 8 characters.', no_upper: 'Add at least 1 capital letter.', no_number: 'Add at least 1 number.', no_symbol: 'Add at least 1 symbol (e.g. ! @ # $ %).', contains_name: 'The password must not contain a word or number from your email or name.', too_common: 'That is one of the most common passwords. Please choose another one.',
-  invalid: 'This setup link is not valid. Ask an admin for a new one.', used: 'This setup link was already used. Sign in with your app code, or ask an admin for a new link.', expired: 'This setup link has expired. Ask an admin for a new one.', not_active_user: 'This account is not active. Ask an admin.', name_needed: 'Please type your full name.' };
-const lname = () => (LINK && (LINK.name || '')) || $('lname').value.trim();
+const PW_ERR = { too_short: 'The password must be at least 8 characters.', too_common: 'That is one of the most common passwords. Please choose another one.',
+  invalid: 'This setup link is not valid. Sign in with your email instead.', used: 'This setup link was already used. Sign in with your email instead.', expired: 'This setup link has expired. Sign in with your email instead.', not_active_user: 'This account is not active. Ask an admin.' };
 function paintPwRules() {
-  const p = $('lnp1').value, bad = pwProblems(p, LINK && LINK.email, LINK && lname());
+  const p = $('lnp1').value, bad = pwProblems(p);
   $('lnpRules').innerHTML = `<div class="${!p ? '' : bad.length ? 'no' : 'ok'}">${!p ? '' : bad.length ? '✗ ' : '✓ '}${bad.length && p.length >= 8 ? 'That is one of the most common passwords. Please choose another one.' : 'At least 8 characters.'}</div>${!bad.length && pwWeak(p) ? '<div class="warn">This password is easy to guess. A longer one is safer (you can still use it).</div>' : ''}`;
   const p2 = $('lnp2').value; $('lnpMatch').innerHTML = p2 ? (p2 === p ? '<span style="color:#067647">✓ Passwords match</span>' : '<span style="color:#b42318">✗ Passwords do not match</span>') : '';
 }
-['lnp1', 'lnp2', 'lname'].forEach(id => $(id).addEventListener('input', paintPwRules));
-function showQr(d) {   // QR for Google / Microsoft Authenticator (standard otpauth link, 6 digits, 30 s)
+['lnp1', 'lnp2'].forEach(id => $(id).addEventListener('input', paintPwRules));
+function showQr(d) {   // standard authenticator QR (TOTP: 6 digits, 30 s): shows as "MapMate" with the email in Microsoft / Google Authenticator
   MFA_SETUP = d; loginStep('setup');
   const uri = `otpauth://totp/${encodeURIComponent('MapMate:' + d.email)}?secret=${d.secret}&issuer=MapMate&digits=6&period=30`;
   $('lsetupKey').textContent = d.secret.match(/.{1,4}/g).join(' '); $('lsetupLink').href = uri; $('lscode').value = '';
   try { const q = qrcode(0, 'M'); q.addData(uri); q.make(); $('lsetupQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); }
   catch (e) { $('lsetupQr').innerHTML = '<span class="sub">The QR code could not be shown. Type the key instead.</span>'; }
 }
-async function openLinkFromUrl() {   // #setup=<one-time token> from an admin
+function toPassword(pwset) { PWSET = pwset; $('lnameRow').classList.toggle('hidden', !!LNAME); $('lnp1').value = ''; $('lnp2').value = ''; paintPwRules(); loginStep('setpw'); lmsg('Your authenticator app is set up.', false); }
+async function openLinkFromUrl() {   // older one-time setup links still work (admins gave some out before 15 Dec 11:10)
   const m = location.hash.match(/^#setup=([0-9a-f]{64})$/); if (!m) return false;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   $('login').classList.remove('hidden'); document.body.classList.add('locked');
-  const { data, error } = await sb.rpc('mapmate_link_info', { p_link: m[1] });
-  if (error || !data || data.status !== 'ok') { showLogin(error ? 'This link could not be checked: ' + error.message : PW_ERR[data && data.status] || 'This link could not be checked. Ask an admin.'); return true; }
-  LINK = { ...data, token: m[1] }; $('lemail').value = data.email;
-  if (!data.name || data.password) {   // a first step only if there is something to type (name, admin password)
-    $('lsetpwHead').innerHTML = `${data.kind === 'invite' ? 'Set up MapMate' : 'Reset your sign-in'} for <b>${esc(data.email)}</b> (${data.role === 'admin' ? 'Admin' : 'User'}).${data.password ? '<br>Admins use a password <b>and</b> the authenticator code. Choose your password; only a scrambled (hashed) copy is kept, nobody can read it.' : ''}${data.app ? '<br>Next: scan a QR code with your authenticator app.' : ''}<br><span class="sub">This link works once.</span>`;
-    $('lnameRow').classList.toggle('hidden', !!data.name); $('lnewpw').classList.toggle('hidden', !data.password); $('lnp1').value = ''; $('lnp2').value = ''; paintPwRules(); loginStep('setpw'); lmsg('');
-  } else await linkUse();
+  const { data } = await sb.rpc('mapmate_link_info', { p_link: m[1] });
+  showLogin(data && data.status === 'ok' ? '' : PW_ERR[data && data.status] || '', true);
+  if (data && data.status === 'ok') { $('lemail').value = data.email; lmsg('Setup links are no longer needed: press Proceed to set up with your email.', false); }
   return true;
 }
 window.addEventListener('hashchange', () => openLinkFromUrl());
-async function linkUse() {
-  const p1 = LINK.password ? $('lnp1').value : null;
-  lmsg('Preparing…'); const { data, error } = await sb.rpc('mapmate_link_use', { p_link: LINK.token, p_password: p1, p_name: LINK.name ? null : lname(), p_ua: navigator.userAgent });
-  if (error) { loginStep('setpw'); return lmsg(error.message, true); }
-  try { localStorage.setItem('mapmateEmail', LINK.email); } catch (e2) {}
-  if (data.status === 'mfa_setup') { $('lnp1').value = ''; $('lnp2').value = ''; showQr(data); return lmsg(''); }
-  if (data.status === 'ok') { toast('Done. Welcome back to MapMate!'); return signedInWith(data); }
-  if (LSTATE !== 'setpw') loginStep('sign');
-  lmsg(PW_ERR[data.status] || 'Could not continue (' + data.status + ').', true);
-}
 function signedInWith(d) {
   MM.token = d.token; try { localStorage.setItem('mapmateToken', d.token); localStorage.setItem('mapmateEmail', d.email); } catch (e) {}
-  LINK = null; MFA_SETUP = null; NEEDPW = false; ['lpass', 'lcode', 'lscode', 'lnp1', 'lnp2'].forEach(id => $(id).value = ''); lmsg('');
+  MFA_SETUP = null; PWSET = null; ['lpass', 'lcode', 'lscode', 'lnp1', 'lnp2'].forEach(id => $(id).value = ''); lmsg('');
   $('login').classList.add('hidden'); document.body.classList.remove('locked');
   return boot().then(() => { if (ME && !ME.name) askName(true); });
 }
-$('lforgot').onclick = () => { loginStep('forgot'); lmsg(''); };
-$('lhaveLink').onclick = () => { $('lpasteBox').classList.toggle('hidden'); $('lhowBox').classList.add('hidden'); $('lpaste').focus(); };
-$('lhowLink').onclick = () => { $('lhowBox').classList.toggle('hidden'); $('lpasteBox').classList.add('hidden'); };
-$('lpasteGo').onclick = () => { const m = $('lpaste').value.trim().match(/#setup=([0-9a-f]{64})\b/);
-  if (!m) { lmsg('That is not a MapMate setup link. It ends with #setup= and a long code. Ask your admin for it.', true); return; }
-  $('lhelp').classList.add('hidden'); $('lpaste').value = ''; location.hash = 'setup=' + m[1]; };
-$('lback').onclick = () => { LINK = null; MFA_SETUP = null; loginStep('sign'); lmsg(''); };
+$('lforgot').onclick = () => { if (LEMAIL) $('lemail').value = LEMAIL; loginStep('forgot'); lmsg(''); };
+$('lback').onclick = () => { loginStep('email'); lmsg(''); };
+$('lchange').onclick = () => { MFA_SETUP = null; PWSET = null; loginStep('email'); lmsg(''); };
+const CODE_BAD = 'That code is not right. Use the newest code in the app (and check the time on your phone is set automatically).';
+const lockedMsg = d => `Too many wrong tries. This account is locked${d.until ? ' until ' + fmtDT(d.until) : ' for 15 minutes'}. Then try again.`;
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
-  const email = $('lemail').value.trim().toLowerCase(), ua = navigator.userAgent, okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
-  $('lgo').disabled = true;
+  const ua = navigator.userAgent; $('lgo').disabled = true;
   try {
+    if (LSTATE === 'email' || LSTATE === 'forgot') {
+      const email = $('lemail').value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return lmsg('Type your work email.', true);
+      if (LSTATE === 'forgot') { await sb.rpc('mapmate_request_reset', { p_email: email }); loginStep('email'); return lmsg('Request sent. If this email is on MapMate, an admin will check it is you and reset your sign-in. Then press Proceed to set up again.', false); }
+      const { data, error } = await sb.rpc('mapmate_signin_start', { p_email: email }); if (error) throw error;
+      LEMAIL = email; LNAME = data.name || ''; try { localStorage.setItem('mapmateEmail', email); } catch (e2) {}
+      if (data.status === 'signin') { $('lpass').value = ''; $('lcode').value = ''; loginStep('signin'); return lmsg(''); }
+      if (data.status === 'setup') { showQr(data); return lmsg(''); }
+      if (data.status === 'need_password') { $('lcode').value = ''; loginStep('setcode'); return lmsg(''); }
+      if (data.status === 'not_added') return lmsg('This email is not added to MapMate. Ask an admin to add you.', true);
+      if (data.status === 'blocked') return lmsg('This account is blocked. Ask a MapMate admin.', true);
+      if (data.status === 'locked') return lmsg(lockedMsg(data), true);
+      if (data.status === 'too_many') return lmsg('Too many setup attempts for this email. Wait an hour or ask an admin.', true);
+      return lmsg('Could not continue (' + data.status + ').', true);
+    }
+    if (LSTATE === 'setup' || LSTATE === 'setcode') {
+      const c = (LSTATE === 'setup' ? $('lscode') : $('lcode')).value.replace(/\D/g, ''); if (c.length !== 6) return lmsg('Type the 6-digit code from the app.', true);
+      const { data, error } = LSTATE === 'setup' ? await sb.rpc('mapmate_setup_confirm', { p_setup: MFA_SETUP.setup_token, p_code: c }) : await sb.rpc('mapmate_setup_code', { p_email: LEMAIL, p_code: c });
+      if (error) throw error;
+      if (data.status === 'ok') return toPassword(data.pwset);
+      if (data.status === 'expired') { loginStep('email'); return lmsg('The setup took longer than 10 minutes. Press Proceed to start again (you will get a new QR code).', true); }
+      if (data.status === 'locked') return lmsg(lockedMsg(data), true);
+      $('lscode').value = ''; $('lcode').value = ''; return lmsg(CODE_BAD, true);
+    }
     if (LSTATE === 'setpw') {
-      if (!LINK.name && lname().length < 2) return lmsg('Please type your full name.', true);
-      if (LINK.password) { const p1 = $('lnp1').value, bad = pwProblems(p1, LINK.email, lname()); if (bad.length) return lmsg('Password needs: ' + bad.join('; ') + '.', true); if (p1 !== $('lnp2').value) return lmsg('The two passwords are not the same.', true); }
-      return await linkUse();
+      const p1 = $('lnp1').value, nm = $('lname').value.trim();
+      if (!LNAME && nm.length < 2) return lmsg('Please type your full name.', true);
+      const bad = pwProblems(p1); if (bad.length) return lmsg('Password needs: ' + bad.join('; ') + '.', true);
+      if (p1 !== $('lnp2').value) return lmsg('The two passwords are not the same.', true);
+      const { data, error } = await sb.rpc('mapmate_setup_password', { p_pwset: PWSET, p_password: p1, p_name: LNAME ? null : nm, p_ua: ua }); if (error) throw error;
+      if (data.status === 'ok') { toast('You are set up. MapMate keeps you signed in on this browser.'); return signedInWith(data); }
+      if (data.status === 'expired') { loginStep('email'); return lmsg('That took longer than 15 minutes. Press Proceed and type a new app code to choose your password.', true); }
+      return lmsg(PW_ERR[data.status] || 'Could not save (' + data.status + ').', true);
     }
-    if (LSTATE === 'setup') {
-      const c = $('lscode').value.replace(/\D/g, ''); if (c.length !== 6) return lmsg('Type the 6-digit code shown in the app.', true);
-      const { data, error } = await sb.rpc('mapmate_mfa_enable', { p_setup: MFA_SETUP.setup_token, p_code: c, p_ua: ua }); if (error) throw error;
-      if (data.status === 'ok') { toast('Your authenticator app is set up. You stay signed in on this browser.'); return signedInWith(data); }
-      if (data.status === 'expired') { loginStep('sign'); return lmsg('The QR setup took longer than 10 minutes. Open your setup link again to restart it.', true); }
-      $('lscode').value = ''; return lmsg('That code is not right. Use the newest code in the app (and check the time on your phone is automatic).', true);
-    }
-    if (LSTATE === 'forgot') {
-      if (!okEmail) return lmsg('Type your work email.', true);
-      await sb.rpc('mapmate_request_reset', { p_email: email });
-      loginStep('sign'); return lmsg('Request sent. If this email is on the MapMate list, an admin will check it is you and send you a one-time setup link.', false);
-    }
-    if (!okEmail) return lmsg('Type your work email.', true);
-    const code = $('lcode').value.replace(/\D/g, ''); if (code.length !== 6) return lmsg('Type the 6-digit code from your authenticator app.', true);
-    const pw = NEEDPW ? $('lpass').value : null; if (NEEDPW && !pw) return lmsg('Type your admin password.', true);
-    lmsg('Checking…'); const { data, error } = await sb.rpc('mapmate_code_login', { p_email: email, p_code: code, p_password: pw, p_ua: ua }); if (error) throw error;
+    // signin: password + app code
+    const pw = $('lpass').value, code = $('lcode').value.replace(/\D/g, '');
+    if (!pw) return lmsg('Type your password.', true);
+    if (code.length !== 6) return lmsg('Type the 6-digit code from your authenticator app.', true);
+    lmsg('Checking…'); const { data, error } = await sb.rpc('mapmate_code_login', { p_email: LEMAIL, p_code: code, p_password: pw, p_ua: ua }); if (error) throw error;
     if (data.status === 'ok') return signedInWith(data);
-    if (data.status === 'password_required') { NEEDPW = true; loginStep('sign'); return lmsg('Admin account: type your password too.', false); }
-    if (data.status === 'locked') return lmsg(`Too many wrong tries. This account is locked until ${fmtDT(data.until)}. Then try again, or use "Lost your phone or new here?".`, true);
-    if (data.status === 'not_set_up') { lmsg('This email is not set up for MapMate yet.', true); $('lhelp').classList.remove('hidden'); return; }
-    $('lcode').value = ''; lmsg(data.admin ? 'The password or the code is not right. Use the newest code in the app.' : 'That code is not right. Use the newest code in the app (and check the time on your phone is automatic).', true);
+    if (data.status === 'locked') return lmsg(lockedMsg(data), true);
+    if (data.status === 'not_set_up') { loginStep('email'); return lmsg('Your sign-in was reset by an admin. Press Proceed to set up again.', true); }
+    $('lcode').value = ''; lmsg('The password or the code is not right. Use the newest code in the app.', true);
   } catch (err) { lmsg(String(err.message || err), true); }
   finally { $('lgo').disabled = false; }
 };
@@ -154,7 +159,7 @@ function signedOut() {
   showLogin('You were signed out. Please sign in again.');
 }
 $('logoutbtn').onclick = async () => {
-  if (!await confirmBox('Sign out?', 'To sign in again on this browser you will need the 6-digit code from your authenticator app' + (isAdmin() ? ' and your password.' : '.'), 'Sign out', 'Cancel')) return;
+  if (!await confirmBox('Sign out?', 'To sign in again on this browser you will need your password and the 6-digit code from your authenticator app.', 'Sign out', 'Cancel')) return;
   try { await rpc('mapmate_logout'); } catch (e) {}
   MM.token = null; ME = null; try { localStorage.removeItem('mapmateToken'); } catch (e) {}
   showLogin('');
@@ -174,7 +179,7 @@ async function changePw() {
   toast(d.status === 'ok' ? 'Password changed. Other devices were signed out.' : d.status === 'wrong' ? 'The current password or the app code is not right.' : d.status === 'locked' ? 'Too many wrong tries. Try again in 15 minutes.' : (PW_ERR[d.status] || 'Not changed (' + d.status + ').'));
 }
 $('userchip').onclick = async () => {
-  const v = await modal({ title: ME.name || ME.email, body: `<div class="sub">${esc(ME.email)} · ${ME.role === 'admin' ? 'Admin' : 'User'}</div>`, buttons: [{ label: 'Close', cls: 'ghost', value: null }, { label: 'Change my name', cls: isAdmin() ? 'ghost' : '', value: 'name' }].concat(isAdmin() ? [{ label: 'Change my password', value: 'pw' }] : []) });
+  const v = await modal({ title: ME.name || ME.email, body: `<div class="sub">${esc(ME.email)} · ${ME.role === 'admin' ? 'Admin' : 'User'}</div>`, buttons: [{ label: 'Close', cls: 'ghost', value: null }, { label: 'Change my name', cls: 'ghost', value: 'name' }, { label: 'Change my password', value: 'pw' }] });
   if (v === 'name') askName(false); if (v === 'pw') changePw();
 };
 
@@ -469,25 +474,13 @@ async function pgHistory(all) {
 function mmSignState(u) {
   const p = [];
   if (u.locked) p.push('<span class="mmpill bad">Locked 15 min</span>');
-  p.push(u.app_code ? '<span class="mmpill ok">App set up</span>' : '<span class="mmpill warn">Not set up yet</span>');
-  if (u.needs_pw) p.push(u.has_password ? '<span class="mmpill ok">Password set</span>' : '<span class="mmpill warn">No password yet</span>');
-  if (u.link_until) p.push(`<span class="mmpill">Link valid until ${esc(fmtDT(u.link_until))}</span>`);
+  p.push(u.app_code && u.has_password ? '<span class="mmpill ok">Set up</span>' : u.app_code ? '<span class="mmpill warn">App set up, no password yet</span>' : '<span class="mmpill warn">Not set up yet</span>');
   return p.join(' ');
 }
-async function mmLinkFor(u, justAdded) {   // one-time setup / reset link, shown once (the audit portal's invitation links)
-  const reset = !!u.app_code, adm = u.role === 'admin';
-  const opts = await modal({ title: (reset ? 'Reset sign-in for ' : 'Setup link for ') + u.email,
-    body: `<div class="mmlinkbox">${justAdded ? '<div class="msg ok">User added.</div>' : ''}<div class="sub">${reset ? 'Use this when they lost or changed their phone' + (adm ? ' or forgot their password' : '') + '. They open the link and set up again.' : 'They open the link, type their name' + (adm ? ', choose their admin password' : '') + ' and scan the QR code with Google or Microsoft Authenticator. Then they stay signed in on that browser.'}</div>
-      <label class="fixrow">Link valid for <select id="lkh"><option value="24">24 hours</option><option value="72" selected>3 days</option><option value="168">7 days</option></select></label>
-      ${reset ? `<label class="fixrow"><input type="checkbox" id="lkm" checked> New authenticator app (lost or new phone): the old codes stop working now and they are signed out everywhere</label>${adm ? '<label class="fixrow"><input type="checkbox" id="lkp"> New admin password</label>' : ''}` : ''}<div class="msg bad merr"></div></div>`,
-    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Create link', value: m => ({ h: +m.querySelector('#lkh').value, mfa: reset ? !!(m.querySelector('#lkm') || {}).checked : true, pw: !!(m.querySelector('#lkp') || {}).checked }),
-      validate: m => reset && !(m.querySelector('#lkm') || {}).checked && !(m.querySelector('#lkp') || {}).checked ? 'Choose what to reset.' : '' }] });
-  if (!opts) return;
-  let r; try { r = await rpcSave('mapmate_admin_link', { p_email: u.email, p_reset_mfa: opts.mfa, p_hours: opts.h, p_reset_pw: opts.pw }, 'Link created'); } catch (e) { toast(e.message); return; }
-  const url = `${location.origin}${location.pathname}#setup=${r.link_token}`;
-  await modal({ title: 'Send this link to ' + u.email, body: `<div class="mmlinkbox"><div class="sub">Copy it now: it is shown only once and works once, until ${esc(fmtDT(r.expires_at))} IST. Send it only to this person (Teams chat or email).</div><input type="text" readonly id="lkurl" value="${esc(url)}"><button type="button" class="sm" id="lkcopy">Copy link</button></div>`,
-    buttons: [{ label: 'Done', value: true }], onOpen: m => { const i = m.querySelector('#lkurl'); i.select(); m.querySelector('#lkcopy').onclick = () => { navigator.clipboard.writeText(url).then(() => toast('Link copied')).catch(() => { i.select(); document.execCommand('copy'); toast('Link copied'); }); }; } });
-  if (document.body.dataset.page === 'users') pgUsers();
+async function mmReset(email, then) {   // one click (+ confirm): they set up again from the sign-in page
+  if (!await confirmBox('Reset sign-in?', `${esc(email)} is signed out everywhere. Their password and authenticator stop working. Next time they press Proceed on the sign-in page they scan a new QR code and choose a new password.`, 'Reset sign-in', 'Cancel', true)) return;
+  try { await rpcSave('mapmate_admin_reset', { p_email: email }, 'Sign-in reset'); } catch (e) { toast(e.message); return; }
+  toast(`${email} can set up again from the sign-in page.`); if (then) then();
 }
 async function pgUsers() {
   const box = $('usersBody'); box.innerHTML = '<div class="sub">Loading…</div>';
@@ -497,9 +490,9 @@ async function pgUsers() {
       <td>${esc(u.name || '')}</td><td>${esc(u.email)}</td><td>${u.role === 'admin' ? '<b>Admin</b>' : 'User'}</td><td>${u.status === 'blocked' ? '<span class="mis">Blocked</span>' : 'Active'}${u.sessions ? ` <span class="sub">· ${u.sessions} device${u.sessions > 1 ? 's' : ''}</span>` : ''}</td>
       <td>${mmSignState(u)}</td>
       <td>${u.compares}</td><td>${u.today}</td><td>${u.last_login ? esc(fmtDT(u.last_login)) : '<span class="sub">never</span>'}</td>
-      <td class="mmact">${u.status === 'active' && !(u.email === ME.email && u.app_code) ? `<button class="sm ghost" data-ul="${esc(u.email)}">${u.app_code ? 'Reset sign-in' : 'Setup link'}</button>` : ''}${u.email === ME.email ? '<span class="sub">you</span>' : `<button class="sm ghost" data-ur="${esc(u.email)}" data-v="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Make user' : 'Make admin'}</button><button class="sm ghost" data-us="${esc(u.email)}" data-v="${u.status === 'blocked' ? 'active' : 'blocked'}">${u.status === 'blocked' ? 'Unblock' : 'Block'}</button><button class="sm ghost danger" data-ux="${esc(u.email)}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div>
-    <div class="sub" style="margin-top:8px">Adding someone gives you a one-time setup link to send them (Teams or email). They open it and scan a QR code with Google or Microsoft Authenticator (admins also choose a password), then sign in with email + the 6-digit app code and stay signed in on that browser. Use "Reset sign-in" when someone loses their phone. Blocking or removing someone signs them out on every device at once.</div>`;
-  box.querySelectorAll('[data-ul]').forEach(b => b.onclick = () => { const u = us.find(x => x.email === b.dataset.ul); mmLinkFor(u); });
+      <td class="mmact">${u.email !== ME.email && (u.app_code || u.has_password) ? `<button class="sm ghost" data-ul="${esc(u.email)}">Reset sign-in</button>` : ''}${u.email === ME.email ? '<span class="sub">you</span>' : `<button class="sm ghost" data-ur="${esc(u.email)}" data-v="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Make user' : 'Make admin'}</button><button class="sm ghost" data-us="${esc(u.email)}" data-v="${u.status === 'blocked' ? 'active' : 'blocked'}">${u.status === 'blocked' ? 'Unblock' : 'Block'}</button><button class="sm ghost danger" data-ux="${esc(u.email)}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sub" style="margin-top:8px">After you add someone, they open MapMate, type their email and press Proceed: they scan a QR code with Microsoft or Google Authenticator and choose a password, then stay signed in on that browser. You get a notification for every first-time setup. Use "Reset sign-in" when someone loses their phone or forgets their password, or if a setup was not done by them. Blocking or removing someone signs them out on every device at once.</div>`;
+  box.querySelectorAll('[data-ul]').forEach(b => b.onclick = () => mmReset(b.dataset.ul, pgUsers));
   const set = async (email, patch, ok) => { const u = us.find(x => x.email === email); try { await rpcSave('mapmate_admin_user_set', { p_email: email, p_name: u ? u.name : '', p_role: patch.role || u.role, p_status: patch.status || u.status }, ok); } catch (e) { toast(e.message); return; } pgUsers(); };
   box.querySelectorAll('[data-ur]').forEach(b => b.onclick = async () => { if (await confirmBox('Change role?', `${esc(b.dataset.ur)} becomes ${b.dataset.v === 'admin' ? 'an admin (sees everything and can change settings)' : 'a normal user'}.`, 'Change', 'Cancel')) set(b.dataset.ur, { role: b.dataset.v }, 'Role changed'); });
   box.querySelectorAll('[data-us]').forEach(b => b.onclick = async () => { if (b.dataset.v === 'active' || await confirmBox('Block this user?', `${esc(b.dataset.us)} is signed out now and cannot sign in until unblocked.`, 'Block', 'Cancel', true)) set(b.dataset.us, { status: b.dataset.v }, b.dataset.v === 'active' ? 'Unblocked' : 'Blocked'); });
@@ -507,7 +500,7 @@ async function pgUsers() {
   $('uadd').onsubmit = async e => { e.preventDefault(); const email = $('uemail').value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Enter a valid email.'); return; }
     try { await rpcSave('mapmate_admin_user_set', { p_email: email, p_name: $('uname').value.trim(), p_role: $('urole').value, p_status: 'active' }, 'User added'); } catch (er) { toast(er.message); return; }
-    await pgUsers(); mmLinkFor({ email, has_password: false, role: $('urole') ? $('urole').value : 'user' }, true); };
+    toast(`${email} is added. They open MapMate, type this email and press Proceed to set up.`); pgUsers(); };
 }
 // ---------- admin: sign-ins ----------
 async function pgSignins() {
@@ -548,13 +541,15 @@ async function mmPairAdmin(key) {
   try { await rpcSave('mapmate_admin_pair_set', { p_key: key, p_verdict: v === '__del' ? null : v }, v === '__del' ? 'Deleted' : 'Result set'); } catch (e) { toast(e.message); return; }
   await mmLoadStates(); if (document.body.dataset.page === 'trusted') pgTrusted(); else cmpPaint();
 }
-const MM_NK = { trusted: 'New trusted result', challenged: 'Trusted result challenged', disagree: 'Users disagree', reset_request: 'Password reset request' };
+const mmDev = ua => { ua = String(ua || ''); const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; const o = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : ''; return b ? `${b}${o ? ' on ' + o : ''}` : ''; };
+const mmAcctNote = n => `<li${n.seen ? '' : ' class="fbnew"'}>${n.seen ? '' : '<span class="newtag">New</span> '}<b>${esc(MM_NK[n.kind])}</b>: ${esc(n.data.name || '')} <span class="sub">${esc(n.data.email)}${n.data.ua ? ' · ' + esc(mmDev(n.data.ua)) : ''} · ${esc(fmtDT(n.created_at))}</span> ${n.kind === 'first_setup' ? '<span class="sub">Not them?</span> ' : ''}<button class="sm ghost" data-nr="${esc(n.data.email)}">Reset sign-in</button> ${n.kind === 'first_setup' ? `<button class="sm ghost danger" data-nb="${esc(n.data.email)}">Block</button>` : ''}</li>`;
+const MM_NK = { trusted: 'New trusted result', challenged: 'Trusted result challenged', disagree: 'Users disagree', reset_request: 'Sign-in reset request', first_setup: 'First-time setup done' };
 async function pgTrusted(state) {
   const box = $('trustedBody'); box.innerHTML = '<div class="sub">Loading…</div>'; state = state || box.dataset.state || '';
   let ns, ps; try { [ns, ps] = await Promise.all([rpc('mapmate_admin_notifications', { p_mark_seen: true }), rpc('mapmate_admin_pairs', { p_state: state })]); } catch (e) { box.innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
   box.dataset.state = state; if (ME) { ME.unseen = 0; paintMe(); }
   const names = x => esc(((x && x.names) || []).filter(Boolean).join(' vs '));
-  box.innerHTML = `<h3 class="mmh3">Notifications</h3>${ns.length ? `<ul class="fblist">${ns.slice(0, 50).map(n => `<li${n.seen ? '' : ' class="fbnew"'}>${n.seen ? '' : '<span class="newtag">New</span> '}<b>${esc(MM_NK[n.kind] || n.kind)}</b>: ${names(n.data)} ${n.data.verdict ? '· <b>' + esc(n.data.verdict) + '</b>' : ''} <span class="sub">${n.kind === 'disagree' ? `${n.data.same} Same / ${n.data.different} Different` : `${n.data.agree || 0} agree / ${n.data.disagree || 0} disagree`}${n.data.by ? ' · by ' + esc(prettyWho(n.data.by)) : ''} · ${esc(fmtDT(n.created_at))}</span> <button class="link" data-pa="${esc(n.pair_key)}">Change or delete</button></li>`).join('')}</ul>` : '<div class="sub">No notifications yet.</div>'}
+  box.innerHTML = `<h3 class="mmh3">Notifications</h3>${ns.length ? `<ul class="fblist">${ns.slice(0, 50).map(n => ['first_setup', 'reset_request'].includes(n.kind) ? mmAcctNote(n) : `<li${n.seen ? '' : ' class="fbnew"'}>${n.seen ? '' : '<span class="newtag">New</span> '}<b>${esc(MM_NK[n.kind] || n.kind)}</b>: ${names(n.data)} ${n.data.verdict ? '· <b>' + esc(n.data.verdict) + '</b>' : ''} <span class="sub">${n.kind === 'disagree' ? `${n.data.same} Same / ${n.data.different} Different` : `${n.data.agree || 0} agree / ${n.data.disagree || 0} disagree`}${n.data.by ? ' · by ' + esc(prettyWho(n.data.by)) : ''} · ${esc(fmtDT(n.created_at))}</span> <button class="link" data-pa="${esc(n.pair_key)}">Change or delete</button></li>`).join('')}</ul>` : '<div class="sub">No notifications yet.</div>'}
     <h3 class="mmh3">Pairs</h3><div class="filters">${[['', 'All'], ['trusted', 'Trusted'], ['disagree', 'Users disagree'], ['admin', 'Set by an admin']].map(([k, t]) => `<button class="sm ${k === state ? '' : 'ghost'}" data-pst="${k}">${t}</button>`).join('')}</div>
     ${ps.length ? `<div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Hotels</th><th>State</th><th>Votes</th><th>Updated</th><th></th></tr></thead><tbody>${ps.map(p => { const v = p.votes || [], ns2 = v.filter(x => x.verdict === 'Same').length;
       return `<tr><td>${names(p)}</td><td>${p.state === 'trusted' ? `<b>Trusted: ${esc(p.trusted_verdict)}</b>` : p.state === 'admin' ? `<b>Admin: ${esc(p.admin_verdict)}</b> <span class="sub">${esc(p.admin_by || '')}</span>` : p.state === 'disagree' ? '<span class="mis">Users disagree</span>' : esc(p.state)}</td>
@@ -565,6 +560,9 @@ async function pgTrusted(state) {
       <li>If users split without reaching that, the pair is marked "Users disagree" and admins are told. If someone disagrees with a trusted result, it stays trusted but admins are told it was challenged.</li>
       <li>An admin result overrides everything and is not changed by votes. Deleting a trusted or admin result starts the count again from that moment.</li>
       <li>The same pair is found again even with small spelling differences (very similar names in the same cities), in either order.</li></ul></details>`;
+  box.querySelectorAll('[data-nr]').forEach(b => b.onclick = () => mmReset(b.dataset.nr, () => pgTrusted()));
+  box.querySelectorAll('[data-nb]').forEach(b => b.onclick = async () => { if (!await confirmBox('Block this user?', `${esc(b.dataset.nb)} is signed out now and cannot sign in until an admin unblocks them in Users & access.`, 'Block', 'Cancel', true)) return;
+    try { const us = await rpc('mapmate_admin_users'); const u = us.find(x => x.email === b.dataset.nb) || {}; await rpcSave('mapmate_admin_user_set', { p_email: b.dataset.nb, p_name: u.name || '', p_role: u.role || 'user', p_status: 'blocked' }, 'Blocked'); } catch (e) { toast(e.message); return; } pgTrusted(); });
   box.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => mmPairAdmin(b.dataset.pa));
   box.querySelectorAll('[data-pst]').forEach(b => b.onclick = () => pgTrusted(b.dataset.pst || ' ').then(() => {}));
 }
