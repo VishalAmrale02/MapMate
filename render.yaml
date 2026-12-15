@@ -3,7 +3,6 @@ services:
   - type: web
     name: mapmate
     runtime: static
-    plan: free
     buildCommand: "mkdir -p public && cp index.html config.js logo.svg public/"
     staticPublishPath: ./public
     pullRequestPreviewsEnabled: false
