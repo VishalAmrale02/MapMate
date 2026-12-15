@@ -222,3 +222,11 @@
   .mmpill.ok { background: #ecfdf3; color: #067647; } .mmpill.warn { background: #fffaeb; color: #b54708; } .mmpill.bad { background: #fef3f2; color: #b42318; }
   html[data-theme="dark"] .lqrwrap { background: #fff; } html[data-theme="dark"] .lkey { background: #1f2430; color: #e4e7ec; }
   .lsign { display: grid; gap: 14px; }
+  .lhelp { display: grid; gap: 10px; background: var(--accent-50, #eef2ff); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .lhelpt { font-weight: 600; color: var(--ink, #101828); }
+  .lhelpb { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lpaste { display: grid; gap: 8px; } .lpaste input { width: 100%; }
+  .lhow { line-height: 1.5; }
+  .login button.lsec { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border: 1px solid var(--accent-200, #c7d2fe); background: var(--accent-50, #eef2ff); color: var(--accent-700); border-radius: 10px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .login button.lsec:hover { background: #e0e7ff; }
+  .login button.lsec svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
