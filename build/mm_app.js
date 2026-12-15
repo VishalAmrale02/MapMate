@@ -52,24 +52,22 @@ function showLogin(msg, ok) {
   loginStep('sign'); lmsg(msg || '', !ok && !!msg);
 }
 const lmsg = (t, bad) => { $('lmsg').textContent = t; $('lmsg').className = 'msg' + (t ? bad ? ' bad' : ' ok' : ''); };
-const PW_RULES = ['At least 8 characters', 'At least 1 capital letter (A-Z)', 'At least 1 number (0-9)', 'At least 1 symbol (e.g. ! @ # $ %)', 'No word or number from your email or name', 'No easy words: admin, password, qwerty, 123, 000'];
-function pwProblems(p, email, name) {   // same rules as the database (the database checks again)
-  p = p || ''; const out = [], lp = p.toLowerCase();
-  if (p.length < 8) out.push(PW_RULES[0]);
-  if (!/[A-Z]/.test(p)) out.push(PW_RULES[1]);
-  if (!/[0-9]/.test(p)) out.push(PW_RULES[2]);
-  if (!/[^A-Za-z0-9]/.test(p)) out.push(PW_RULES[3]);
-  const src = `${(email || '').split('@')[0]} ${name || ''} ${((email || '').split('@')[1] || '').split('.')[0]}`.toLowerCase();
-  if (src.split(/[^a-z]+/).some(x => x.length >= 3 && lp.includes(x)) || src.split(/[^0-9]+/).some(x => x.length >= 2 && lp.includes(x))) out.push(PW_RULES[4]);
-  if (/(admin|password|passw0rd|qwerty|123|000|welcome|letmein|iloveyou|abc123|vervotech|mapmate)/.test(lp) || /^[a-z]+[@#$!._-]?[0-9]{1,6}[@#$!._-]?$/.test(lp)) out.push(PW_RULES[5]);
-  return out;
+// password rule (admins' passwords): at least 8 characters; only a short list of the most common passwords is refused (the database checks again)
+const PW_COMMON = ['password', 'password1', 'password123', 'passw0rd', '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'qwerty123', 'qwertyuiop', 'admin123', 'administrator', 'welcome1', 'welcome123', 'iloveyou', 'abc12345', 'abcd1234', 'letmein1', 'mapmate1', 'mapmate123', 'vervotech', 'vervotech1', 'vervotech123'];
+const PW_RULES = ['At least 8 characters.'];
+function pwProblems(p) {
+  p = p || '';
+  if (p.length < 8) return ['At least 8 characters'];
+  if (PW_COMMON.includes(p.toLowerCase())) return ['not one of the most common passwords (like password or 12345678)'];
+  return [];
 }
-const PW_ERR = { too_short: 'The password must be at least 8 characters.', no_upper: 'Add at least 1 capital letter.', no_number: 'Add at least 1 number.', no_symbol: 'Add at least 1 symbol (e.g. ! @ # $ %).', contains_name: 'The password must not contain a word or number from your email or name.', too_common: 'Do not use easy words like admin, password or 123.',
+const pwWeak = p => p && p.length >= 8 && (p.length < 10 && (/^[a-z]+$/i.test(p) || /^\d+$/.test(p)) || /^(.)\1+$/.test(p));   // only a gentle warning
+const PW_ERR = { too_short: 'The password must be at least 8 characters.', no_upper: 'Add at least 1 capital letter.', no_number: 'Add at least 1 number.', no_symbol: 'Add at least 1 symbol (e.g. ! @ # $ %).', contains_name: 'The password must not contain a word or number from your email or name.', too_common: 'That is one of the most common passwords. Please choose another one.',
   invalid: 'This setup link is not valid. Ask an admin for a new one.', used: 'This setup link was already used. Sign in with your app code, or ask an admin for a new link.', expired: 'This setup link has expired. Ask an admin for a new one.', not_active_user: 'This account is not active. Ask an admin.', name_needed: 'Please type your full name.' };
 const lname = () => (LINK && (LINK.name || '')) || $('lname').value.trim();
 function paintPwRules() {
   const p = $('lnp1').value, bad = pwProblems(p, LINK && LINK.email, LINK && lname());
-  $('lnpRules').innerHTML = PW_RULES.map(r => `<div class="${!p ? '' : bad.includes(r) ? 'no' : 'ok'}">${!p ? '•' : bad.includes(r) ? '✗' : '✓'} ${r}</div>`).join('');
+  $('lnpRules').innerHTML = `<div class="${!p ? '' : bad.length ? 'no' : 'ok'}">${!p ? '' : bad.length ? '✗ ' : '✓ '}${bad.length && p.length >= 8 ? 'That is one of the most common passwords. Please choose another one.' : 'At least 8 characters.'}</div>${!bad.length && pwWeak(p) ? '<div class="warn">This password is easy to guess. A longer one is safer (you can still use it).</div>' : ''}`;
   const p2 = $('lnp2').value; $('lnpMatch').innerHTML = p2 ? (p2 === p ? '<span style="color:#067647">✓ Passwords match</span>' : '<span style="color:#b42318">✗ Passwords do not match</span>') : '';
 }
 ['lnp1', 'lnp2', 'lname'].forEach(id => $(id).addEventListener('input', paintPwRules));
@@ -168,7 +166,7 @@ async function askName(first) {
   try { await rpcSave('mapmate_set_name', { p_name: n }); ME.name = n; paintMe(); } catch (e) {}
 }
 async function changePw() {
-  const r = await modal({ title: 'Change my password', body: `<div class="fixform"><label class="fixrow">Current password <input type="password" id="cpo" autocomplete="current-password"></label><label class="fixrow">New password <input type="password" id="cpn" autocomplete="new-password"></label><label class="fixrow">New password again <input type="password" id="cpn2" autocomplete="new-password"></label><label class="fixrow">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="cpc" autocomplete="one-time-code"></label><div class="sub">${PW_RULES.join(' · ')}</div><div class="msg bad merr"></div></div>`,
+  const r = await modal({ title: 'Change my password', body: `<div class="fixform"><label class="fixrow">Current password <input type="password" id="cpo" autocomplete="current-password"></label><label class="fixrow">New password <input type="password" id="cpn" autocomplete="new-password"></label><label class="fixrow">New password again <input type="password" id="cpn2" autocomplete="new-password"></label><label class="fixrow">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="cpc" autocomplete="one-time-code"></label><div class="sub">At least 8 characters.</div><div class="msg bad merr"></div></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Change password', value: m => ({ o: m.querySelector('#cpo').value, n: m.querySelector('#cpn').value, c: (m.querySelector('#cpc') || {}).value || null }),
       validate: m => { const n = m.querySelector('#cpn').value, bad = pwProblems(n, ME.email, ME.name); return !m.querySelector('#cpo').value ? 'Type your current password.' : bad.length ? 'New password needs: ' + bad.join('; ') + '.' : n !== m.querySelector('#cpn2').value ? 'The two new passwords are not the same.' : ''; } }] });
   if (!r) return;
