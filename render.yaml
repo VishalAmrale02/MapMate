@@ -1,0 +1,20 @@
+# Render Blueprint for MapMate (free static site). Render dashboard: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: mapmate
+    runtime: static
+    plan: free
+    buildCommand: "mkdir -p public && cp index.html config.js logo.svg public/"
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: false
+    routes:
+      - type: rewrite
+        source: /sb/*
+        destination: https://vseosfzshbjjlnzeaegu.supabase.co/*
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

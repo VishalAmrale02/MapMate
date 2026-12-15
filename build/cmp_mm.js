@@ -535,10 +535,26 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   }
   const lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`, who = m => { const i = cmpAudHotel(String(m || '').replace(/^M/i, ''), R); return i < 0 ? (m ? esc(String(m)) : '') : `hotel ${i + 1}`; };
   const ck = ((RW[0] || {}).data || {}).checkedAt, took = ck && CMP_AUD.at ? cmpAudClock(new Date(ck) - CMP_AUD.at) : el;   // when the result was saved
-  return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + RW.map((row, n) => {
+  // 3 or more hotels: one block with the verdict of every pair, the double web and the listings of all hotels together
+  let allH = '';
+  if (R.hs.length > 2 && OPT.only == null) {
+    const seen = new Set(), bySite = {}, dws = new Map();
+    RW.forEach((row, n) => { const d = row.data || {}, pp = R.pairs[n] || R.pairs[0];
+      (d.listings || []).forEach(l => { if (!l.url || seen.has(l.url)) return; seen.add(l.url); (bySite[l.site] = bySite[l.site] || []).push({ ...l, both: `hotels ${pp.i + 1} and ${pp.j + 1}` }); });
+      (d.doubleWebAll || (d.doubleWeb ? [d.doubleWeb] : [])).filter(x => x && x.count >= 2).forEach(x => { const k = x.site + '|' + (x.listings || []).map(l => l.url).sort().join(' '); if (!dws.has(k)) dws.set(k, x); }); });
+    const dwSites = new Set([...dws.values()].map(x => x.site)), sn = x => dwSites.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);
+    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = L(row.verdict), vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+      return `<span class="mmpv">${p.i + 1} vs ${p.j + 1}: <span class="verd ${vc}">${esc(v)}</span></span>`; }).join(' ');
+    const dwH = dws.size ? [...dws.values()].map(x => `<div class="pline dwtop"><b>Double web on ${sn(x.site)}: ${x.count} listings</b> <span class="mis">(${esc(x.kind || '')})</span><br>${(x.listings || []).map(l => `${lk(l.url, `${l.name || x.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>`).join('')
+      : '<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> (no site has 2 separate listings of these hotels)</div>';
+    const rowsH = ['Booking.com', 'Expedia', 'Hotels.com'].map(st => { const ls = bySite[st] || [];
+      return `<tr><th>${sn(st)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || st}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + (/^both$/i.test(l.forMaster) ? l.both : who(l.forMaster)) : ''}</span>`).join('<br>') : '<span class="sub">not found</span>'}</td></tr>`; }).join('');
+    allH = `<div class="pcard audpair mmall"><div class="ptitle"><b>All ${R.hs.length} hotels together</b> ${verd}</div>${dwH}<table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${rowsH}</tbody></table></div>`;
+  }
+  return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + allH + RW.map((row, n) => {
     if (OPT.only != null && n !== OPT.only) return '';
     const d = row.data || {}, p = R.pairs[n] || R.pairs[0], v = row.verdict, vc = L(v) === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
-    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}; L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
+    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = d.confidence || (/Manual/.test(v) ? 'Low' : dw && dw.count >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High'); L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
     const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
     const sites = ['Booking.com', 'Expedia', 'Hotels.com'].map(s => { const ls = bySite[s] || [], ss = (d.siteStatus || {})[s] || (ls.length ? 'found' : 'not found');
       return `<tr><th>${sn(s)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || s}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + who(l.forMaster) : ''}${l.addressElsewhere ? ` · address seen on ${esc(l.addressElsewhere.site)}: ${esc(l.addressElsewhere.address)}` : ''}</span>`).join('<br>') : `<span class="sub">${esc(ss)}</span>`}</td></tr>`; }).join('');
@@ -547,10 +563,10 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
     const pasted = pl.length ? `<div class="pline"><b>Your pasted links</b> <span class="sub">(checked with the audit's property-page check; not used for the verdict)</span><br>${pl.map(l => `${p.i === l.k ? p.i + 1 : p.j + 1}: ${lk(l.url, l.id ? `${l.site} ${l.id}` : l.site || cmpHost(l.url))} ${l.id ? '<span class="okm">property page</span>' : `<span class="sub">not a ${esc(l.site || 'booking-site')} property page</span>`}${found.has(l.url) ? ' <span class="sub">· also found by the audit</span>' : ''}`).join('<br>')}</div>` : '';
     const fb = cmpFbOf('match', f => f.pair_key === cmpPKey(R.hs[p.i], R.hs[p.j])), fbN = cmpFbOf('aka', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + cmpFbOf('website', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + fb.length;
     const layer = fbN ? `<div class="pline fblayer"><b>Saved Compare corrections</b> <span class="sub">(your layer on top - the audit result above is unchanged)</span>: ${fb.length ? `match: <b>${esc(CMP_VLBL[fb[0].data.verdict] || fb[0].data.verdict)}</b> by ${esc(fb[0].created_by || '')}; ` : ''}${fbN} correction${fbN === 1 ? '' : 's'} - see "Saved corrections" below</div>` : '';
-    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span>${d.confidence ? `<span class="conf conf-${String(d.confidence).toLowerCase()}">Confidence: ${esc(d.confidence)}</span>` : ''} <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
+    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span><span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
       ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
       ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>
-      ${mmAiHtml(R.hs[p.i], R.hs[p.j], L(v), d.confidence)}
+      ${mmAiHtml(R.hs[p.i], R.hs[p.j], L(v), conf)}
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
@@ -563,7 +579,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details></div>`;
-  }).join('');
+  }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';

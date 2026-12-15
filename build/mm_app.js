@@ -271,21 +271,23 @@ function mmStateHtml(R, p) {
 }
 function mmPrompt(a, b) {
   const one = h => [h.HotelName, h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ');
-  return `Are these two hotels the same property?\nHotel 1: ${one(a)}\nHotel 2: ${one(b)}\nCheck Booking.com, Expedia, Hotels.com, Google Maps and the hotels' own websites. A separate listing for each hotel on the same site means different hotels; the same listing means the same hotel. Also look for other or former names (also known as) and whether the addresses are the same place.\nAnswer with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the proof links.`;
+  return `Are these two hotels the same property?\nHotel 1: ${one(a)}\nHotel 2: ${one(b)}\nCheck Booking.com, Expedia, Hotels.com, Google Maps and the hotels' own websites. A separate listing for each hotel on the same site (double web) means different hotels; the same listing means the same hotel. Also look for other or former names (also known as) and whether the addresses are the same place.\nAnswer with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the proof links.`;
 }
 function mmAiHtml(a, b, label, conf) {
   if (!a || !b || !(label === 'Need Manual Check' || /^(low|medium)$/i.test(conf || ''))) return '';
   const pr = mmPrompt(a, b), q = encodeURIComponent(pr);
   const g = encodeURIComponent(`"${a.HotelName}" "${b.HotelName}" ${a.CityName || b.CityName || ''}`.trim());
   return `<div class="mmai"><span class="sub">Not sure? Check with AI:</span>
-    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">Open in Claude</a>
-    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener">Open in ChatGPT</a>
+    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in Claude</a>
+    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in ChatGPT</a>
     <a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Google search</a>
     <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button></div>`;
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; cmpRun(undefined, true); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.mmcopy); toast('Prompt copied. Paste it into any AI chat.'); } catch (e) { prompt('Copy the prompt:', b.dataset.mmcopy); } });
+  // the AI chat opens with the prompt filled in; it is also copied, in case that site shows an empty box
+  root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { try { navigator.clipboard.writeText(a.dataset.mmaicp).then(() => toast('Prompt also copied: if the chat box is empty, paste it there.'), () => {}); } catch (e) {} }));
   root.querySelectorAll('[data-mmadm]').forEach(b => b.onclick = () => mmPairAdmin(b.dataset.mmadm));
 }
 async function mmLoadStates() {
@@ -358,6 +360,10 @@ async function pgHistory(all) {
   box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="hl sub">Loading…</div>`;
   const load = async () => {
     let rows; try { rows = await rpc('mapmate_history', { p_q: H.q, p_hidden: H.hidden, p_all: all, p_limit: 300 }); } catch (e) { box.querySelector('.hl').textContent = e.message; return; }
+    // a full audit that finished while nobody had it open: save its result now (the runner does not call MapMate)
+    const stale = rows.filter(c => ['queued', 'running'].includes(c.status)).slice(0, 10);
+    if (stale.length && !load.again) { load.again = true; await Promise.all(stale.map(c => rpc('mapmate_finish', { p_compare: c.id }).catch(() => null))); return load(); }
+    load.again = false;
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
       <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}</td>
       <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>

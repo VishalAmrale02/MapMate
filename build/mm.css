@@ -40,3 +40,22 @@
   html[data-theme="dark"] .audcard.mmfree { background: #2a2108; }
   html[data-theme="dark"] .mmtrust.adm { background: #0b1b3a; color: #bfdbfe; }
   html[data-theme="dark"] .mmtrust.dis { background: #2b1606; color: #fed7aa; }
+  /* no hero in MapMate: the cards start below the top bar */
+  main.wrap { margin-top: 22px; }
+  .ptop .mmuse { color: #cbd5e1; }
+  /* task switch sits on a white card, not on the blue hero */
+  .mmmodes { background: var(--bg, #f2f4f7); border: 1px solid var(--line, #eaecf0); }
+  .mmmodes button, body.mode-rej .mmmodes button { color: #475467; }
+  .mmmodes button:hover, body.mode-rej .mmmodes button:hover { background: #fff; color: var(--blue-700, #1d4ed8); }
+  .mmmodes button.on, .mmmodes button[aria-pressed="true"] { background: #fff; color: var(--blue-700, #1d4ed8); box-shadow: 0 1px 2px rgba(16,24,40,.12); }
+  body.mode-rej .mmmodes button.on, body.mode-rej .mmmodes button[aria-pressed="true"] { color: #b91c1c; }
+  html[data-theme="dark"] .mmmodes { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+  html[data-theme="dark"] .mmmodes button { color: #cbd5e1; }
+  html[data-theme="dark"] .mmmodes button.on, html[data-theme="dark"] .mmmodes button[aria-pressed="true"] { background: #1e293b; color: #93c5fd; }
+  .mmall { border-color: var(--blue-200, #bfdbfe); background: #f8fbff; } .mmpv { margin-left: 10px; white-space: nowrap; font-size: 13px; }
+  html[data-theme="dark"] .mmall { background: rgba(59,130,246,.06); }
+  table.mmtbl td, table.mmtbl th { word-break: normal; overflow-wrap: normal; } table.mmtbl td b, table.mmtbl .mmact { white-space: nowrap; }
+  .mmtbl .verd { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 8px; font-weight: 700; font-size: 12.5px; }
+  .mmtbl .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  .mmtbl .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
+  .mmtbl .v-unsure { background: var(--warn-bg, #fffaeb); color: var(--warn, #b54708); border: 1px solid var(--warn-line, #fedf89); }

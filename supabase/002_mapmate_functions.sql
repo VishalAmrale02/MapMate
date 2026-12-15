@@ -139,24 +139,53 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- the saved earlier result of a pair: exact key first, then a close match (small spelling differences), either order
+-- small spelling differences: true when two cleaned names/addresses are close (numbers in them must stay the same)
+create or replace function public.mapmate__close(a text, b text, p_sim numeric) returns boolean
+language plpgsql immutable security definer set search_path = public, extensions as $$
+declare da text; db text; la int; lb int; i int; j int; prev int[]; cur int[]; cost int; lim int;
+begin
+  a := coalesce(a, ''); b := coalesce(b, '');
+  if a = b then return true; end if;
+  if a = '' or b = '' then return false; end if;
+  da := regexp_replace(a, '\D', '', 'g'); db := regexp_replace(b, '\D', '', 'g');
+  -- names and cities: the numbers must be the same; addresses (p_sim < 0.8): one may add a postcode after the house number
+  if da <> db and (p_sim >= 0.8 or not (da like db || '%' or db like da || '%')) then return false; end if;
+  if similarity(a, b) >= p_sim then return true; end if;
+  la := length(a); lb := length(b);
+  lim := greatest(1, least(3, greatest(la, lb) / 8));
+  if abs(la - lb) > lim or greatest(la, lb) > 200 then return false; end if;
+  prev := array(select generate_series(0, lb));
+  for i in 1..la loop
+    cur := array[i];
+    for j in 1..lb loop
+      cost := case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end;
+      cur := cur || least(prev[j + 1] + 1, cur[j] + 1, prev[j] + cost);
+    end loop;
+    prev := cur;
+  end loop;
+  return prev[lb + 1] <= lim;
+end $$;
+revoke all on function public.mapmate__close(text, text, numeric) from public, anon, authenticated;
+
 create or replace function public.mapmate__find_pair(p jsonb) returns text
 language plpgsql stable security definer set search_path = public, extensions as $$
-declare k text := p ->> 'key'; n1 text := p #>> '{n,0}'; n2 text := p #>> '{n,1}'; c1 text := p #>> '{c,0}'; c2 text := p #>> '{c,1}';
-  a1 text := coalesce(p #>> '{a,0}', ''); a2 text := coalesce(p #>> '{a,1}', ''); hit text;
+declare k text := p ->> 'key'; v_n1 text := p #>> '{n,0}'; v_n2 text := p #>> '{n,1}'; v_c1 text := p #>> '{c,0}'; v_c2 text := p #>> '{c,1}';
+  v_a1 text := coalesce(p #>> '{a,0}', ''); v_a2 text := coalesce(p #>> '{a,1}', ''); hit text;
 begin
   if exists (select 1 from mapmate_pairs where pair_key = k and last_result is not null) then return k; end if;
   select pair_key into hit from (
     select pair_key, greatest(
-        case when c1 = x.c1 and c2 = x.c2 and similarity(n1, x.n1) >= 0.9 and similarity(n2, x.n2) >= 0.9
-              and (a1 = '' or x.a1 = '' or similarity(a1, x.a1) >= 0.85) and (a2 = '' or x.a2 = '' or similarity(a2, x.a2) >= 0.85)
-             then similarity(n1, x.n1) + similarity(n2, x.n2) else 0 end,
-        case when c1 = x.c2 and c2 = x.c1 and similarity(n1, x.n2) >= 0.9 and similarity(n2, x.n1) >= 0.9
-              and (a1 = '' or x.a2 = '' or similarity(a1, x.a2) >= 0.85) and (a2 = '' or x.a1 = '' or similarity(a2, x.a1) >= 0.85)
-             then similarity(n1, x.n2) + similarity(n2, x.n1) else 0 end) sc
-    from mapmate_pairs x where x.last_result is not null and (x.n1 % n1 or x.n2 % n1)) q
+        case when mapmate__close(v_c1, x.c1, 0.8) and mapmate__close(v_c2, x.c2, 0.8) and mapmate__close(v_n1, x.n1, 0.85) and mapmate__close(v_n2, x.n2, 0.85)
+              and (v_a1 = '' or x.a1 = '' or mapmate__close(v_a1, x.a1, 0.6)) and (v_a2 = '' or x.a2 = '' or mapmate__close(v_a2, x.a2, 0.6))
+             then similarity(v_n1, x.n1) + similarity(v_n2, x.n2) else 0 end,
+        case when mapmate__close(v_c1, x.c2, 0.8) and mapmate__close(v_c2, x.c1, 0.8) and mapmate__close(v_n1, x.n2, 0.85) and mapmate__close(v_n2, x.n1, 0.85)
+              and (v_a1 = '' or x.a2 = '' or mapmate__close(v_a1, x.a2, 0.6)) and (v_a2 = '' or x.a1 = '' or mapmate__close(v_a2, x.a1, 0.6))
+             then similarity(v_n1, x.n2) + similarity(v_n2, x.n1) else 0 end) sc
+    from mapmate_pairs x where x.last_result is not null and (x.n1 % v_n1 or x.n2 % v_n1 or x.n1 % v_n2 or x.n2 % v_n2)) q
   where sc > 0 order by sc desc limit 1;
   return hit;
 end $$;
+revoke all on function public.mapmate__find_pair(jsonb) from public, anon, authenticated;
 
 -- ---------- Compare ----------
 -- p_pairs: [{i, j, key, n:[name1,name2], c:[city1,city2], a:[addr1,addr2], names:[..]}] built by the site with the Compare tab's own name cleaning

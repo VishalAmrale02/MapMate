@@ -715,6 +715,25 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   html[data-theme="dark"] .audcard.mmfree { background: #2a2108; }
   html[data-theme="dark"] .mmtrust.adm { background: #0b1b3a; color: #bfdbfe; }
   html[data-theme="dark"] .mmtrust.dis { background: #2b1606; color: #fed7aa; }
+  /* no hero in MapMate: the cards start below the top bar */
+  main.wrap { margin-top: 22px; }
+  .ptop .mmuse { color: #cbd5e1; }
+  /* task switch sits on a white card, not on the blue hero */
+  .mmmodes { background: var(--bg, #f2f4f7); border: 1px solid var(--line, #eaecf0); }
+  .mmmodes button, body.mode-rej .mmmodes button { color: #475467; }
+  .mmmodes button:hover, body.mode-rej .mmmodes button:hover { background: #fff; color: var(--blue-700, #1d4ed8); }
+  .mmmodes button.on, .mmmodes button[aria-pressed="true"] { background: #fff; color: var(--blue-700, #1d4ed8); box-shadow: 0 1px 2px rgba(16,24,40,.12); }
+  body.mode-rej .mmmodes button.on, body.mode-rej .mmmodes button[aria-pressed="true"] { color: #b91c1c; }
+  html[data-theme="dark"] .mmmodes { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+  html[data-theme="dark"] .mmmodes button { color: #cbd5e1; }
+  html[data-theme="dark"] .mmmodes button.on, html[data-theme="dark"] .mmmodes button[aria-pressed="true"] { background: #1e293b; color: #93c5fd; }
+  .mmall { border-color: var(--blue-200, #bfdbfe); background: #f8fbff; } .mmpv { margin-left: 10px; white-space: nowrap; font-size: 13px; }
+  html[data-theme="dark"] .mmall { background: rgba(59,130,246,.06); }
+  table.mmtbl td, table.mmtbl th { word-break: normal; overflow-wrap: normal; } table.mmtbl td b, table.mmtbl .mmact { white-space: nowrap; }
+  .mmtbl .verd { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 8px; font-weight: 700; font-size: 12.5px; }
+  .mmtbl .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  .mmtbl .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
+  .mmtbl .v-unsure { background: var(--warn-bg, #fffaeb); color: var(--warn, #b54708); border: 1px solid var(--warn-line, #fedf89); }
 
 </style>
 <script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
@@ -808,7 +827,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-15-0946';
+const BUILD = 'mapmate-2026-12-15-1006';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -1436,10 +1455,26 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   }
   const lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`, who = m => { const i = cmpAudHotel(String(m || '').replace(/^M/i, ''), R); return i < 0 ? (m ? esc(String(m)) : '') : `hotel ${i + 1}`; };
   const ck = ((RW[0] || {}).data || {}).checkedAt, took = ck && CMP_AUD.at ? cmpAudClock(new Date(ck) - CMP_AUD.at) : el;   // when the result was saved
-  return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + RW.map((row, n) => {
+  // 3 or more hotels: one block with the verdict of every pair, the double web and the listings of all hotels together
+  let allH = '';
+  if (R.hs.length > 2 && OPT.only == null) {
+    const seen = new Set(), bySite = {}, dws = new Map();
+    RW.forEach((row, n) => { const d = row.data || {}, pp = R.pairs[n] || R.pairs[0];
+      (d.listings || []).forEach(l => { if (!l.url || seen.has(l.url)) return; seen.add(l.url); (bySite[l.site] = bySite[l.site] || []).push({ ...l, both: `hotels ${pp.i + 1} and ${pp.j + 1}` }); });
+      (d.doubleWebAll || (d.doubleWeb ? [d.doubleWeb] : [])).filter(x => x && x.count >= 2).forEach(x => { const k = x.site + '|' + (x.listings || []).map(l => l.url).sort().join(' '); if (!dws.has(k)) dws.set(k, x); }); });
+    const dwSites = new Set([...dws.values()].map(x => x.site)), sn = x => dwSites.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);
+    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = L(row.verdict), vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+      return `<span class="mmpv">${p.i + 1} vs ${p.j + 1}: <span class="verd ${vc}">${esc(v)}</span></span>`; }).join(' ');
+    const dwH = dws.size ? [...dws.values()].map(x => `<div class="pline dwtop"><b>Double web on ${sn(x.site)}: ${x.count} listings</b> <span class="mis">(${esc(x.kind || '')})</span><br>${(x.listings || []).map(l => `${lk(l.url, `${l.name || x.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>`).join('')
+      : '<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> (no site has 2 separate listings of these hotels)</div>';
+    const rowsH = ['Booking.com', 'Expedia', 'Hotels.com'].map(st => { const ls = bySite[st] || [];
+      return `<tr><th>${sn(st)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || st}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + (/^both$/i.test(l.forMaster) ? l.both : who(l.forMaster)) : ''}</span>`).join('<br>') : '<span class="sub">not found</span>'}</td></tr>`; }).join('');
+    allH = `<div class="pcard audpair mmall"><div class="ptitle"><b>All ${R.hs.length} hotels together</b> ${verd}</div>${dwH}<table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${rowsH}</tbody></table></div>`;
+  }
+  return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + allH + RW.map((row, n) => {
     if (OPT.only != null && n !== OPT.only) return '';
     const d = row.data || {}, p = R.pairs[n] || R.pairs[0], v = row.verdict, vc = L(v) === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
-    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}; L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
+    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = d.confidence || (/Manual/.test(v) ? 'Low' : dw && dw.count >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High'); L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
     const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
     const sites = ['Booking.com', 'Expedia', 'Hotels.com'].map(s => { const ls = bySite[s] || [], ss = (d.siteStatus || {})[s] || (ls.length ? 'found' : 'not found');
       return `<tr><th>${sn(s)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || s}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + who(l.forMaster) : ''}${l.addressElsewhere ? ` · address seen on ${esc(l.addressElsewhere.site)}: ${esc(l.addressElsewhere.address)}` : ''}</span>`).join('<br>') : `<span class="sub">${esc(ss)}</span>`}</td></tr>`; }).join('');
@@ -1448,10 +1483,10 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
     const pasted = pl.length ? `<div class="pline"><b>Your pasted links</b> <span class="sub">(checked with the audit's property-page check; not used for the verdict)</span><br>${pl.map(l => `${p.i === l.k ? p.i + 1 : p.j + 1}: ${lk(l.url, l.id ? `${l.site} ${l.id}` : l.site || cmpHost(l.url))} ${l.id ? '<span class="okm">property page</span>' : `<span class="sub">not a ${esc(l.site || 'booking-site')} property page</span>`}${found.has(l.url) ? ' <span class="sub">· also found by the audit</span>' : ''}`).join('<br>')}</div>` : '';
     const fb = cmpFbOf('match', f => f.pair_key === cmpPKey(R.hs[p.i], R.hs[p.j])), fbN = cmpFbOf('aka', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + cmpFbOf('website', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + fb.length;
     const layer = fbN ? `<div class="pline fblayer"><b>Saved Compare corrections</b> <span class="sub">(your layer on top - the audit result above is unchanged)</span>: ${fb.length ? `match: <b>${esc(CMP_VLBL[fb[0].data.verdict] || fb[0].data.verdict)}</b> by ${esc(fb[0].created_by || '')}; ` : ''}${fbN} correction${fbN === 1 ? '' : 's'} - see "Saved corrections" below</div>` : '';
-    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span>${d.confidence ? `<span class="conf conf-${String(d.confidence).toLowerCase()}">Confidence: ${esc(d.confidence)}</span>` : ''} <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
+    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span><span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
       ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
       ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>
-      ${mmAiHtml(R.hs[p.i], R.hs[p.j], L(v), d.confidence)}
+      ${mmAiHtml(R.hs[p.i], R.hs[p.j], L(v), conf)}
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
@@ -1464,7 +1499,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details></div>`;
-  }).join('');
+  }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
@@ -1882,21 +1917,23 @@ function mmStateHtml(R, p) {
 }
 function mmPrompt(a, b) {
   const one = h => [h.HotelName, h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ');
-  return `Are these two hotels the same property?\nHotel 1: ${one(a)}\nHotel 2: ${one(b)}\nCheck Booking.com, Expedia, Hotels.com, Google Maps and the hotels' own websites. A separate listing for each hotel on the same site means different hotels; the same listing means the same hotel. Also look for other or former names (also known as) and whether the addresses are the same place.\nAnswer with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the proof links.`;
+  return `Are these two hotels the same property?\nHotel 1: ${one(a)}\nHotel 2: ${one(b)}\nCheck Booking.com, Expedia, Hotels.com, Google Maps and the hotels' own websites. A separate listing for each hotel on the same site (double web) means different hotels; the same listing means the same hotel. Also look for other or former names (also known as) and whether the addresses are the same place.\nAnswer with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the proof links.`;
 }
 function mmAiHtml(a, b, label, conf) {
   if (!a || !b || !(label === 'Need Manual Check' || /^(low|medium)$/i.test(conf || ''))) return '';
   const pr = mmPrompt(a, b), q = encodeURIComponent(pr);
   const g = encodeURIComponent(`"${a.HotelName}" "${b.HotelName}" ${a.CityName || b.CityName || ''}`.trim());
   return `<div class="mmai"><span class="sub">Not sure? Check with AI:</span>
-    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">Open in Claude</a>
-    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener">Open in ChatGPT</a>
+    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in Claude</a>
+    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in ChatGPT</a>
     <a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Google search</a>
     <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button></div>`;
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; cmpRun(undefined, true); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.mmcopy); toast('Prompt copied. Paste it into any AI chat.'); } catch (e) { prompt('Copy the prompt:', b.dataset.mmcopy); } });
+  // the AI chat opens with the prompt filled in; it is also copied, in case that site shows an empty box
+  root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { try { navigator.clipboard.writeText(a.dataset.mmaicp).then(() => toast('Prompt also copied: if the chat box is empty, paste it there.'), () => {}); } catch (e) {} }));
   root.querySelectorAll('[data-mmadm]').forEach(b => b.onclick = () => mmPairAdmin(b.dataset.mmadm));
 }
 async function mmLoadStates() {
@@ -1969,6 +2006,10 @@ async function pgHistory(all) {
   box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="hl sub">Loading…</div>`;
   const load = async () => {
     let rows; try { rows = await rpc('mapmate_history', { p_q: H.q, p_hidden: H.hidden, p_all: all, p_limit: 300 }); } catch (e) { box.querySelector('.hl').textContent = e.message; return; }
+    // a full audit that finished while nobody had it open: save its result now (the runner does not call MapMate)
+    const stale = rows.filter(c => ['queued', 'running'].includes(c.status)).slice(0, 10);
+    if (stale.length && !load.again) { load.again = true; await Promise.all(stale.map(c => rpc('mapmate_finish', { p_compare: c.id }).catch(() => null))); return load(); }
+    load.again = false;
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
       <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}</td>
       <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>

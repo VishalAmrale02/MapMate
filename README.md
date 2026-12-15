@@ -4,7 +4,7 @@ Compare hotels for the Vervotech mapping team. Built from the Compare hotels tab
 (build 2026-12-15-compare-audit-3), with accounts, admins, history, saved results, trusted results and a free fallback.
 
 ## How it fits together
-- **Site**: one static page (`index.html` + `config.js` + `logo.svg`), hosted as a Render static site like the audit portal.
+- **Site**: one static page (`index.html` + `config.js` + `logo.svg`), hosted as a free Render static site (render.yaml sets it up: Render > New > Blueprint > this repo).
   Render rewrite needed: `/sb/*` → `https://vseosfzshbjjlnzeaegu.supabase.co/*` (same as the audit portal).
 - **Database**: the audit portal's Supabase project. MapMate has its own tables (`mapmate_*`), locked (no direct access);
   the site only calls `mapmate_*` functions, which check the MapMate session and the admin role on the server.
