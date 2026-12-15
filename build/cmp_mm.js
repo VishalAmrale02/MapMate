@@ -119,6 +119,7 @@ function cmpListPair(i, j) {   // same site + same ID = same listing; same site 
   return { same, dbl };
 }
 function cmpPaintInputs() {
+  if (PASTE.on) { mmAiBar(); mmFoldApply(); return; }   // the Paste rows tab has its own box and preview
   $('cmphotels').innerHTML = CMP.hotels.map((h, i) => {
     const n = CMP_SITES.filter(s => h.links[s]).length, open = CMP.lopen[i];
     return `<div class="hrow"><span class="hn">${i + 1}</span><div class="hin"><input type="text" data-cmpi="${i}" value="${esc(h.t)}" placeholder="${i ? 'e.g. the same hotel written differently' : 'e.g. Hosteria Vegetariana, Junín Department, Merlo, AR, 5881'}" aria-label="Hotel ${i + 1}" autocomplete="off"><div class="parsed" id="cmpp${i}">${cmpFields(cmpParse(h.t))}</div>
@@ -129,7 +130,7 @@ function cmpPaintInputs() {
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
-  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar();
+  $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar(); mmFoldApply();
 }
 function cmpOpen() {
   $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate';
@@ -257,7 +258,7 @@ function cmpBuildPairs(hs, mode) {
   });
 }
 async function cmpRun(withWeb, audit, fast) {
-  const hs = CMP.hotels.map(h => cmpParse(h.t));
+  const hs = CMP.hotels.map(mmHotel);
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
   const mode0 = MODE === 'rej' ? 'rej' : 'dup';
@@ -375,6 +376,7 @@ async function cmpLookup(h, signal) {
       if (g[0]) { out.loc = { lat: +g[0].lat, lon: +g[0].lon, level, label: g[0].display_name }; break; }
     }
   }
+  if (h.Lat != null && h.Long != null) out.loc = { lat: +h.Lat, lon: +h.Long, level: 'given', label: 'coordinates from the pasted row' };   // the row's own coordinates win
   return out;
 }
 
@@ -493,7 +495,7 @@ function cmpPaint() {   // the audit card first (with its loading state from the
   document.querySelectorAll('#cmpout [data-cmpfix]').forEach(b => b.onclick = () => mmFix(MM.cur && MM.cur.id, +b.dataset.mmpair, R, b.dataset.mmsrc));
   mmWire($('cmpout'));
   document.querySelectorAll('[data-audcp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.audcp); toast('Reason copied.'); } catch (e) { prompt('Copy the reason:', b.dataset.audcp); } });
-  cmpPaintFb();
+  cmpPaintFb(); mmFoldApply();
   if (CMP.tab === 'map') cmpMap();
 }
 function cmpExtraHtml(R) {   // only what the audit card does not already show
@@ -599,7 +601,7 @@ async function cmpMap() {
   const R = CMP.res, W = CMP.web; if (!R) return;
   const pts = R.hs.map((h, i) => W && W[i] && W[i].loc ? { i, ...W[i].loc } : null);
   const lines = [];
-  R.hs.forEach((h, i) => { const x = pts[i]; lines.push(`<div><b>${i + 1}. ${esc(h.HotelName)}</b>: ${x ? (x.level === 'city' ? 'approximate (city level)' : x.level === 'hotel' ? 'hotel found on OpenStreetMap' : 'located from the address') : !W ? 'not located yet' : W[i].state === 'done' ? 'Location not found' : W[i].state === 'checking' || W[i].state === 'waiting' ? 'locating…' : 'not located (web check stopped)'}</div>`); });
+  R.hs.forEach((h, i) => { const x = pts[i]; lines.push(`<div><b>${i + 1}. ${esc(h.HotelName)}</b>: ${x ? (x.level === 'city' ? 'approximate (city level)' : x.level === 'hotel' ? 'hotel found on OpenStreetMap' : x.level === 'given' ? 'coordinates from the pasted row' : 'located from the address') : !W ? 'not located yet' : W[i].state === 'done' ? 'Location not found' : W[i].state === 'checking' || W[i].state === 'waiting' ? 'locating…' : 'not located (web check stopped)'}</div>`); });
   R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) { const d = cmpDist(a, b), city = a.level === 'city' || b.level === 'city'; lines.push(`<div>${p.i + 1} → ${p.j + 1}: <b>${cmpKm(d)}</b> ${cmpDir(a, b)}${city ? ' <span class="sub">(approximate)</span>' : d < 200 ? ' <span class="okm">very close</span>' : d > 1000 ? ' <span class="mis">far apart</span>' : ''}</div>`); } });
   $('cmpmapinfo').innerHTML = lines.join('');
   const have = pts.filter(Boolean);
@@ -614,7 +616,12 @@ async function cmpMap() {
   if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
   else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }
-function cmpText() { return cmpAudText() + cmpText0(); }
+function cmpText() {
+  const R = CMP.res, hs = (R && R.hs) || (CMP_AUD.R && CMP_AUD.R.hs) || [], F = MM.free;
+  const fast = F && F.state === 'done' && (F.rows || []).length && !(CMP_AUD.st && CMP_AUD.st.status === 'done')
+    ? F.rows.map((x, n) => { const p = (R && R.pairs[n]) || { i: 0, j: 1 }; return x ? `${F.reason === 'fast' ? 'Fast check' : 'Free check'}${hs.length > 2 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${x.verdict} (${x.confidence}) - ${x.why}` : ''; }).filter(Boolean).join('\n') + '\n\n' : '';
+  return mmIdsText(hs) + fast + cmpAudText() + cmpText0();
+}
 function cmpText0() {
   const R = CMP.res; if (!R) return '';
   const W = CMP.web, out = [`MapMate quick look - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];

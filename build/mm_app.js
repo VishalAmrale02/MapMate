@@ -215,6 +215,7 @@ function paintMode() {
   document.querySelectorAll('.mmmodes [data-mode]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.mode === MODE ? 'true' : 'false'); b.classList.toggle('on', b.dataset.mode === MODE); });
   document.body.classList.toggle('mode-rej', MODE === 'rej');
   if ($('cmpmode')) $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping';
+  if (PASTE.on) mmPaintInputTab();
 }
 document.querySelectorAll('.mmmodes [data-mode]').forEach(b => b.onclick = () => { MODE = b.dataset.mode; try { localStorage.setItem('mapmateMode', MODE); } catch (e) {} paintMode(); });
 // theme (same toggle as the audit portal)
@@ -239,7 +240,7 @@ async function cmpAudStart(R) {
   const force = MM.force, previousOf = MM.previousOf; MM.force = false; MM.previousOf = null;
   let st;
   try {
-    st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => ({ t: h.t, links: h.links })),
+    st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
       p_pairs: mmPairs(R.hs), p_force: !!force, p_previous_of: previousOf });
   } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = e.message; cmpPaint(); mmStartFree('error', gen); } return; }
   if (CMP_AUD.gen !== gen) return;
@@ -258,8 +259,9 @@ async function cmpAudStart(R) {
     if (CMP_AUD.gen !== gen) return;
     const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
     const loc = i => { const x = CMP.web && CMP.web.length === R.hs.length && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
-    const row = i => { const h = R.hs[i], l = loc(i);
-      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', '', h.ZipCode || '', '', h.CountryName || '', '', l ? +l.lat.toFixed(6) : null, l ? +l.lon.toFixed(6) : null, h.Phones || '', '', '', ''].map(v => v === '' ? null : v); };
+    const row = i => { const h = R.hs[i], g = h.Lat != null && h.Long != null, l = g ? null : loc(i);
+      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), g ? 'Compare' : l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', h.StateCode || '', h.ZipCode || '', h.CountryCode || '', h.CountryName || '', h.StarRating || '',
+        g ? +h.Lat : l ? +l.lat.toFixed(6) : null, g ? +h.Long : l ? +l.lon.toFixed(6) : null, h.Phones || '', '', h.Email || '', h.Website || ''].map(v => v === '' ? null : v); };
     R.pairs.forEach(p => { rows.push(row(p.i), row(p.j)); });   // one pair = two rows, exactly like an uploaded file
     const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Compare');
     const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
@@ -344,7 +346,7 @@ function mmFreeHtml(R) {
 async function mmFastStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R; MM.free = { reason: 'fast', state: 'waiting' }; cmpPaint();
   let st;
-  try { st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => ({ t: h.t, links: h.links })), p_pairs: mmPairs(R.hs), p_force: !!MM.force }); }
+  try { st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }), p_pairs: mmPairs(R.hs), p_force: !!MM.force }); }
   catch (e) { if (CMP_AUD.gen === gen) { MM.free = { reason: 'fast', state: 'error', err: e.message }; cmpPaint(); } return; }
   MM.force = false;
   if (CMP_AUD.gen !== gen) return;
@@ -370,9 +372,9 @@ async function mmFastStart(R) {
 }
 // ---------- the two buttons and the blue progress line under them (elapsed time + step, like the audit portal) ----------
 const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
-function mmCanRun() { const hs = CMP.hotels.map(h => cmpParse(h.t)), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
-function mmGoFast() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
-function mmGoFull() { if (!mmCanRun()) { toast('Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+function mmCanRun() { const hs = CMP.hotels.map(mmHotel), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
+function mmGoFast() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('fast'); cmpRun(undefined, false, true); }
+function mmGoFull() { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
 function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0 }); MM.step = ''; mmRunTick(); }
 function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
 function mmRunTick() {
@@ -408,10 +410,11 @@ function mmRunTick() {
 setInterval(mmRunTick, 500);
 function mmAiBar() {   // Check with AI for the hotels typed on the Compare page, before or without running anything
   const b = $('mmaibar'); if (!b) return;
-  const hs = CMP.hotels.map(h => cmpParse(h.t)).filter(Boolean);
+  const hs = CMP.hotels.map(mmHotel).filter(Boolean);
   b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') : ''; mmWire(b);
 }
-function mmMainHtml(R0) {
+function mmMainHtml(R0) { return mmIdsHtml(R0) + mmMainHtml0(R0); }
+function mmMainHtml0(R0) {
   const R = R0.pairs && R0.pairs.length ? R0 : { ...R0, pairs: cmpPairs(R0.hs.length).map(([i, j]) => ({ i, j })) };
   if (MM.reuse) {
     const c = MM.reuse, pv = (c.previous || []).find(Boolean) || {};
@@ -512,7 +515,10 @@ async function mmOpen(id) {
   CMP_AUD.gen++; cmpAudStop(); const gen = CMP_AUD.gen;
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); }
   MODE = c.mode === 'rej' ? 'rej' : 'dup'; paintMode();
-  CMP.hotels = (c.raw || []).map(x => ({ t: x.t || '', links: x.links || {} })); if (CMP.hotels.length < 2) CMP.hotels = (c.hotels || []).map(h => ({ t: [h.HotelName, h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', '), links: {} }));
+  const pr = (c.raw || []).filter(x => x && x.row);
+  if (pr.length >= 2) { PASTE.on = false; mmInputTab(true); PASTE.text = ''; PASTE.rows = pr.map(x => x.row); PASTE.how = 'Rows from History.'; mmPasteSync(); mmPaintInputTab(); }
+  else if (PASTE.on) mmInputTab(false);
+  CMP.hotels = PASTE.on ? CMP.hotels : (c.raw || []).map(x => ({ t: x.t || '', links: x.links || {} })); if (CMP.hotels.length < 2) CMP.hotels = (c.hotels || []).map(h => ({ t: [h.HotelName, h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', '), links: {} }));
   cmpPaintInputs(); CMP.res = null; CMP.web = null; CMP.tab = 'result';
   const hs = c.hotels || [];
   Object.assign(CMP_AUD, { job: c.job_id ? { id: c.job_id } : null, rows: [], st: { status: 'none' }, err: '', at: Date.parse(c.started_at || c.created_at), R: { hs, mode: c.mode, pairs: cmpPairs(hs.length).map(([i, j]) => ({ i, j })) } });
@@ -544,10 +550,11 @@ async function pgHistory(all) {
     if (stale.length && !load.again) { load.again = true; await Promise.all(stale.map(c => rpc('mapmate_finish', { p_compare: c.id }).catch(() => null))); return load(); }
     load.again = false;
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
-      <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}</td>
+      <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}${mmHasIds(c.hotels_full) ? `<div><button type="button" class="link" data-fold="h${c.id}" data-folddef="1" data-what="pasted data"></button></div><div data-foldbox="h${c.id}" data-folddef="1" class="hidden mmhrows">${(c.hotels_full || []).map((h, k) => `${k + 1}. ${[h.UnicaId && 'UnicaId ' + h.UnicaId, h.SupplierName, h.SupplierHotelId && 'ID ' + h.SupplierHotelId, h.Lat != null && `${h.Lat}, ${h.Long}`, [h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}`).join('<br>')}</div>` : ''}</td>
       <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>
       <td class="mmact"><button class="sm" data-ho="${c.id}">Open</button><button class="sm ghost" data-hai="${c.id}">Check with AI</button><button class="sm ghost" data-hh="${c.id}" data-v="${c.hidden ? 0 : 1}">${c.hidden ? 'Unhide' : 'Hide'}</button>${all ? `<button class="sm ghost danger" data-hd="${c.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hl sub">${H.q ? 'Nothing matches your search.' : 'No Compares yet.'}</div>`;
+    mmFoldApply();
     box.querySelectorAll('[data-ho]').forEach(b => b.onclick = () => mmOpen(b.dataset.ho));
     box.querySelectorAll('[data-hai]').forEach(b => b.onclick = () => { const c = rows.find(x => String(x.id) === b.dataset.hai); if (!c) return;
       const hs = (c.hotels_full && c.hotels_full.length ? c.hotels_full : (c.hotels || []).map((h, k) => ({ HotelName: h, CityName: (c.cities || [])[k] || '' })));
