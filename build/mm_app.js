@@ -37,7 +37,7 @@ function showLogin(msg) {
 function paintLogin() {
   $('lpassRow').classList.toggle('hidden', LSTATE !== 'pass'); $('lotpRow').classList.toggle('hidden', LSTATE !== 'otp');
   $('lemail').disabled = LSTATE === 'otp';
-  $('lgo').textContent = LSTATE === 'otp' ? 'Sign in' : LSTATE === 'pass' ? 'Sign in' : 'Email me a code';
+  $('lgo').textContent = LSTATE === 'otp' ? 'Sign in' : LSTATE === 'pass' ? 'Sign in' : 'Sign in with email';
   $('lalt').textContent = LSTATE === 'email' ? 'Use my audit portal password instead' : LSTATE === 'pass' ? 'Email me a code instead' : '← Use another email';
 }
 const lmsg = (t, bad) => { $('lmsg').textContent = t; $('lmsg').className = 'msg' + (bad ? ' bad' : ' ok'); };

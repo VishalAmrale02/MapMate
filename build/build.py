@@ -6,7 +6,7 @@ def logo_at(px): return logo.replace('<svg ', f'<svg width="{px}" height="{px}" 
 js = '\n'.join(open(B + f).read() for f in ['mm_base.js', 'aud_fmt.js', 'aud_modal.js', 'aud_links.js', 'aud_misc.js', 'aud_nav.js', 'cmp_mm.js', 'mm_app.js'])
 js = js.replace('/*BUILD*/', build).replace("localStorage.setItem('auditNav'", "localStorage.setItem('mapmateNav'")
 html = open(B + 'mm_shell.html').read()
-for k, v in [('/*AUD_CSS*/', open(B + 'aud_css.css').read()), ('/*MM_CSS*/', open(B + 'mm.css').read()), ('/*LOGO28*/', logo_at(28)), ('/*LOGO26*/', logo_at(26))]:
+for k, v in [('/*AUD_CSS*/', open(B + 'aud_css.css').read()), ('/*MM_CSS*/', open(B + 'mm.css').read()), ('/*MM_THEME*/', open(B + 'mm_theme.css').read()), ('/*LOGO28*/', logo_at(28)), ('/*LOGO26*/', logo_at(26)), ('/*LOGO24*/', logo_at(24))]:
     assert html.count(k) == 1, k; html = html.replace(k, v)
 assert html.count('/*JS*/') == 1; html = html.replace('/*JS*/', js)
 open(B + '../index.html', 'w').write(html)

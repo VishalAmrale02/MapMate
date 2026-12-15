@@ -6,19 +6,23 @@
 <title>MapMate</title>
 <meta name="description" content="MapMate: compare hotels for the Vervotech mapping team.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#4f46e5">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <style>
 /*AUD_CSS*/
 /*MM_CSS*/
+/*MM_THEME*/
 </style>
 <script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
 </head>
 <body data-page="compare">
 <header class="mtop" id="mtop">
   <button type="button" class="snav-burger" data-navtoggle aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <span class="mtop-t">MapMate</span>
+  <span class="mtop-t">/*LOGO24*/MapMate</span>
   <span class="mtop-c"></span>
 </header>
 <div class="snav-back" id="snavback"></div>
@@ -85,21 +89,30 @@
 </main>
 <footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Uses the Hotel Mapping Audit runner. MapMate keeps its own history, users and corrections.</span></div></footer>
 <div id="toast" class="toast hidden" role="status"></div>
-<div class="login hidden" id="login"><div class="lshell">
- <aside class="lbrand"><div class="lmark" aria-hidden="true">/*LOGO26*/</div>
-  <h2>MapMate</h2><p>Compare hotels for the Vervotech mapping team.</p>
-  <ul><li>Full audit research for every pair</li><li>Your history, saved and searchable</li><li>Stay signed in on this device</li></ul></aside>
- <form class="box" id="loginForm" novalidate>
-  <div class="lhead"><h1>Sign in</h1><p id="loginText">Mapping team only. Ask an admin to add you.</p></div>
+<div class="login hidden" id="login"><div class="lp">
+ <header class="lp-nav"><div class="lp-in"><div class="lp-brand">/*LOGO26*/<span>MapMate</span></div><span class="lp-tag">Vervotech mapping team</span></div></header>
+ <section class="lp-hero"><div class="lp-in lp-grid">
+  <div class="lp-copy">
+   <span class="lp-eyebrow">Hotel matching, checked properly</span>
+   <h1>Know in minutes if two hotels are the same property.</h1>
+   <p class="lp-lead">MapMate compares hotel records with the full audit research and keeps every answer, so the team decides once and moves on.</p>
+   <ul class="lp-points"><li>Clear verdicts: Same, Different or Need Manual Check</li><li>Booking.com, Expedia and Hotels.com checked for each pair</li><li>A free check when the full audit is busy</li></ul>
+  </div>
+  <form class="box" id="loginForm" novalidate>
+  <div class="lhead"><h2 class="lp-ftitle">Sign in to MapMate</h2><p id="loginText">Use your work email. We send you a 6-digit code.</p></div>
   <label class="f">Work email <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="email" id="lemail" autocomplete="username" placeholder="name@vervotech.com"></span></label>
   <div id="lpassRow" class="f hidden"><label for="lpass">Password <span class="sub">(the same as the Hotel Mapping Audit portal)</span></label><span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lpass" autocomplete="current-password" placeholder="Password"></span></div>
   <div id="lotpRow" class="f hidden"><div class="sub" id="lotpInfo" style="margin-bottom:6px"></div><label class="f">6-digit code from the email <input type="text" inputmode="numeric" maxlength="6" id="lotp" autocomplete="one-time-code"></label></div>
   <label class="f hidden" id="lnameRow">Your full name (first sign-in only) <input type="text" id="lname" autocomplete="name" maxlength="80"></label>
   <div class="msg" id="lmsg"></div>
-  <button id="lgo" type="submit">Email me a code</button>
+  <button id="lgo" type="submit">Sign in with email</button>
   <button type="button" class="link" id="lalt">Use my audit portal password instead</button>
-  <div class="lfoot">You stay signed in on this device until you sign out.</div>
-</form></div></div>
+  <div class="lfoot">Mapping team only. You stay signed in on this browser until you sign out.</div>
+</form>
+ </div></section>
+ <section class="lp-feat"><div class="lp-in"><h2>Built for daily mapping work</h2><p class="lp-sub">Duplicate, Add New and Rejected tasks, in one place.</p><div class="lp-cards"><article class="lp-card"><span class="lp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="7.5" height="13" rx="1.6"/><rect x="14" y="6" width="7.5" height="13" rx="1.6"/><path d="M5 10h2.5M5 13h2.5M16.5 10H19M16.5 13H19M10.8 12.5h2.4"/><path d="M12.3 11l1.2 1.5-1.2 1.5"/></svg></span><h3>Compare hotels</h3><p>Paste two or more hotels. Every Compare runs the full audit research and gives Same, Different or Need Manual Check with a confidence.</p></article><article class="lp-card"><span class="lp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="1.6"/><path d="M2.5 7h13"/><rect x="8.5" y="10" width="13" height="10" rx="1.6"/><path d="M8.5 13h13"/><circle cx="18.5" cy="16.8" r="1.1"/></svg></span><h3>Double web check</h3><p>Spots a property listed twice on Booking.com, Expedia or Hotels.com, and marks those sites in red with the listing links.</p></article><article class="lp-card"><span class="lp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg></span><h3>History</h3><p>Every Compare is saved. Search by hotel name, open a past result, or hide what you no longer need.</p></article><article class="lp-card"><span class="lp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.5 3v5.6c0 4.7-3.1 8.3-7.5 9.8-4.4-1.5-7.5-5.1-7.5-9.8V5.8z"/><path d="M8.6 12.1l2.3 2.3 4.6-4.7"/></svg></span><h3>Trusted results</h3><p>When three people reach the same verdict for a pair, it becomes the trusted answer and admins are told.</p></article></div></div></section>
+ <footer class="lp-foot"><div class="lp-in">MapMate · internal tool for the Vervotech mapping team</div></footer>
+</div></div>
 <div id="modalRoot"></div>
 <script>
 /*JS*/
