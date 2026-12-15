@@ -201,3 +201,24 @@
   }
   @media (max-width: 600px) { .lp-feat h2 { font-size: 23px; } #cmp .cmpbar .btn, #cmp .cmpbar button { font-size: 13.5px; padding: 0 10px; } }
   html[data-theme="dark"] .snav-burger, html[data-theme="dark"] .mtop .snav-burger { background: transparent; border: 0; color: #cbd5e1; box-shadow: none; }
+  /* sign-in: app code, QR setup, setup link (same flow as the audit portal) */
+  .login .lrow button.link { justify-self: auto; font-size: 12.5px; }
+  .lapp { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-50, #eef2ff); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+  .lapp svg { flex: 0 0 22px; width: 22px; height: 22px; fill: none; stroke: var(--accent-700); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .login input.lcodein { font-size: 22px !important; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+  .lsetup { display: grid; gap: 10px; font-size: 13px; }
+  .lsteps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .lqrwrap { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line-2); border-radius: 12px; padding: 10px; background: #fff; }
+  .lqr { flex: 0 0 150px; width: 150px; height: 150px; display: grid; place-items: center; }
+  .lqr svg { width: 150px; height: 150px; }
+  .lqrside { display: grid; gap: 6px; min-width: 0; }
+  .lkey { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--bg-2, #f4f5f9); border-radius: 6px; padding: 6px 8px; word-break: break-all; color: #101828; }
+  .lsetpw { display: grid; gap: 10px; }
+  .lsethead { font-size: 13.5px; line-height: 1.5; }
+  .lrules { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+  .lrules .ok { color: #067647; } .lrules .no { color: #b42318; }
+  .mmlinkbox { display: grid; gap: 8px; } .mmlinkbox input { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .mmpill { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--bg-2, #f2f4f7); color: #475467; white-space: nowrap; }
+  .mmpill.ok { background: #ecfdf3; color: #067647; } .mmpill.warn { background: #fffaeb; color: #b54708; } .mmpill.bad { background: #fef3f2; color: #b42318; }
+  html[data-theme="dark"] .lqrwrap { background: #fff; } html[data-theme="dark"] .lkey { background: #1f2430; color: #e4e7ec; }
+  .lsign { display: grid; gap: 14px; }
