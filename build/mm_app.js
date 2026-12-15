@@ -39,7 +39,7 @@ const LTXT = {
   forgot: ['Lost your phone or new here?', 'Type your work email. The admins get a request and send you a one-time setup link (it also replaces a lost phone).', 'Ask the admins for a setup link'],
 };
 function loginStep(st) {
-  LSTATE = st; const [t, x, go] = LTXT[st];
+  LSTATE = st; if (st !== 'sign') $('lhelp').classList.add('hidden'); const [t, x, go] = LTXT[st];
   $('loginTitle').textContent = st === 'setpw' && LINK && LINK.kind === 'reset' ? 'Reset your sign-in' : t; $('loginText').textContent = x; $('loginText').classList.toggle('hidden', !x); $('lgo').textContent = go;
   $('lsignBox').classList.toggle('hidden', !['sign', 'forgot'].includes(st)); $('lcodeRow').classList.toggle('hidden', st !== 'sign'); $('lpassRow').classList.toggle('hidden', st !== 'sign' || !NEEDPW);
   $('lsetupBox').classList.toggle('hidden', st !== 'setup'); $('lsetpwBox').classList.toggle('hidden', st !== 'setpw');
@@ -111,6 +111,11 @@ function signedInWith(d) {
   return boot().then(() => { if (ME && !ME.name) askName(true); });
 }
 $('lforgot').onclick = () => { loginStep('forgot'); lmsg(''); };
+$('lhaveLink').onclick = () => { $('lpasteBox').classList.toggle('hidden'); $('lhowBox').classList.add('hidden'); $('lpaste').focus(); };
+$('lhowLink').onclick = () => { $('lhowBox').classList.toggle('hidden'); $('lpasteBox').classList.add('hidden'); };
+$('lpasteGo').onclick = () => { const m = $('lpaste').value.trim().match(/#setup=([0-9a-f]{64})\b/);
+  if (!m) { lmsg('That is not a MapMate setup link. It ends with #setup= and a long code. Ask your admin for it.', true); return; }
+  $('lhelp').classList.add('hidden'); $('lpaste').value = ''; location.hash = 'setup=' + m[1]; };
 $('lback').onclick = () => { LINK = null; MFA_SETUP = null; loginStep('sign'); lmsg(''); };
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -141,7 +146,7 @@ $('loginForm').onsubmit = async e => {
     if (data.status === 'ok') return signedInWith(data);
     if (data.status === 'password_required') { NEEDPW = true; loginStep('sign'); return lmsg('Admin account: type your password too.', false); }
     if (data.status === 'locked') return lmsg(`Too many wrong tries. This account is locked until ${fmtDT(data.until)}. Then try again, or use "Lost your phone or new here?".`, true);
-    if (data.status === 'not_set_up') return lmsg('This email is not set up for MapMate yet. Open the one-time setup link from your admin, or ask an admin to add you.', true);
+    if (data.status === 'not_set_up') { lmsg('This email is not set up for MapMate yet.', true); $('lhelp').classList.remove('hidden'); return; }
     $('lcode').value = ''; lmsg(data.admin ? 'The password or the code is not right. Use the newest code in the app.' : 'That code is not right. Use the newest code in the app (and check the time on your phone is automatic).', true);
   } catch (err) { lmsg(String(err.message || err), true); }
   finally { $('lgo').disabled = false; }
