@@ -332,7 +332,7 @@ function mmFreeHtml(R) {
     const vc = x.verdict === 'Different' ? 'v-diff' : x.verdict === 'Same' ? 'v-same' : 'v-unsure';
     return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(x.verdict)}</span><span class="conf conf-${esc(String(x.confidence).toLowerCase())}">Confidence: ${esc(x.confidence)}</span> <span class="mmtag">Free check</span>
       <span class="sp"></span><button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${n}">✎ Correction</button></div>
-      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml(R.hs[p.i], R.hs[p.j], x.verdict, x.confidence)}</div>`; }).join('') + limits;
+      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${mmAiHtml([R.hs[p.i], R.hs[p.j]], x.verdict, x.confidence)}</div>`; }).join('') + limits;
 }
 function mmMainHtml(R0) {
   const R = R0.pairs && R0.pairs.length ? R0 : { ...R0, pairs: cmpPairs(R0.hs.length).map(([i, j]) => ({ i, j })) };
@@ -360,25 +360,35 @@ function mmStateHtml(R, p) {
   if (s.state === 'disagree') { const v = s.votes || [], ns = v.filter(x => x.verdict === 'Same').length; return `<div class="mmtrust dis"><b>Users disagree on this pair</b> <span class="sub">${ns} Same · ${v.length - ns} Different · admins have been told</span>${adm}</div>`; }
   return '';
 }
-function mmPrompt(a, b) {
+function mmPrompt(hs) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history)
   const one = h => [h.HotelName, h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ');
-  return `Are these two hotels the same property?\nHotel 1: ${one(a)}\nHotel 2: ${one(b)}\nCheck Booking.com, Expedia, Hotels.com, Google Maps and the hotels' own websites. A separate listing for each hotel on the same site (double web) means different hotels; the same listing means the same hotel. Also look for other or former names (also known as) and whether the addresses are the same place.\nAnswer with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the proof links.`;
+  const n = hs.length;
+  return `Are these ${n === 2 ? 'two hotels' : n + ' hotels'} the same property?\n${hs.map((h, k) => `Hotel ${k + 1}: ${one(h)}`).join('\n')}\n\n`
+    + `1. Search Booking.com, Expedia and Hotels.com for each hotel and give the listing links.\n`
+    + `2. Double web: if the same site has 2 separate listings (one for each hotel), say which site and give both links. That usually means different hotels; one shared listing means the same hotel.\n`
+    + `3. Find also-known-as or former names, and proof links (official website, Google Maps, other booking sites) that show whether the addresses are the same place.\n`
+    + `4. Answer ${n === 2 ? '' : 'for each pair (1 vs 2, 1 vs 3, ...) '}with Same, Different or Need Manual Check, your confidence (High, Medium or Low), a one-line reason, and the links.`;
 }
-function mmAiHtml(a, b, label, conf) {
-  if (!a || !b || !(label === 'Need Manual Check' || /^(low|medium)$/i.test(conf || ''))) return '';
-  const pr = mmPrompt(a, b), q = encodeURIComponent(pr);
-  const g = encodeURIComponent(`"${a.HotelName}" "${b.HotelName}" ${a.CityName || b.CityName || ''}`.trim());
-  return `<div class="mmai"><span class="sub">Not sure? Check with AI:</span>
-    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in Claude</a>
-    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}">Open in ChatGPT</a>
-    <a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Google search</a>
+function mmAiHtml(hs, label, conf) {
+  hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return '';
+  const unsure = label === 'Need Manual Check' || /^(low|medium)$/i.test(conf || '');
+  const pr = mmPrompt(hs), q = encodeURIComponent(pr);
+  const g = encodeURIComponent(hs.map(h => `"${h.HotelName}"`).join(' ') + ' ' + (hs.find(h => h.CityName) || {}).CityName + ' booking.com OR expedia OR hotels.com');
+  return `<div class="mmai${unsure ? ' unsure' : ''}"><span class="mmaih">${unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span>
+    <a class="sm btn ghost" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="Claude">Open in Claude</a>
+    <a class="sm btn ghost" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="ChatGPT">Open in ChatGPT</a>
+    <a class="sm btn ghost" href="https://www.google.com/search?q=${g.replace(/undefined/g, '')}" target="_blank" rel="noopener">Search on Google</a>
     <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button></div>`;
+}
+async function mmCopy(t) {   // clipboard, with an old-browser fallback
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  try { const x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); const ok = document.execCommand('copy'); x.remove(); return ok; } catch (e) { return false; }
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; cmpRun(undefined, true); });
-  root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.mmcopy); toast('Prompt copied. Paste it into any AI chat.'); } catch (e) { prompt('Copy the prompt:', b.dataset.mmcopy); } });
-  // the AI chat opens with the prompt filled in; it is also copied, in case that site shows an empty box
-  root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { try { navigator.clipboard.writeText(a.dataset.mmaicp).then(() => toast('Prompt also copied: if the chat box is empty, paste it there.'), () => {}); } catch (e) {} }));
+  root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
+  // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
+  root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { mmCopy(a.dataset.mmaicp).then(ok => { if (ok) toast(`Prompt copied. If the ${a.dataset.ai} box is empty, paste it (Ctrl+V) in the chat.`); }); }));
   root.querySelectorAll('[data-mmadm]').forEach(b => b.onclick = () => mmPairAdmin(b.dataset.mmadm));
 }
 async function mmLoadStates() {
@@ -458,9 +468,12 @@ async function pgHistory(all) {
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
       <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}</td>
       <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>
-      <td class="mmact"><button class="sm" data-ho="${c.id}">Open</button><button class="sm ghost" data-hh="${c.id}" data-v="${c.hidden ? 0 : 1}">${c.hidden ? 'Unhide' : 'Hide'}</button>${all ? `<button class="sm ghost danger" data-hd="${c.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+      <td class="mmact"><button class="sm" data-ho="${c.id}">Open</button><button class="sm ghost" data-hai="${c.id}">Check with AI</button><button class="sm ghost" data-hh="${c.id}" data-v="${c.hidden ? 0 : 1}">${c.hidden ? 'Unhide' : 'Hide'}</button>${all ? `<button class="sm ghost danger" data-hd="${c.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hl sub">${H.q ? 'Nothing matches your search.' : 'No Compares yet.'}</div>`;
     box.querySelectorAll('[data-ho]').forEach(b => b.onclick = () => mmOpen(b.dataset.ho));
+    box.querySelectorAll('[data-hai]').forEach(b => b.onclick = () => { const c = rows.find(x => String(x.id) === b.dataset.hai); if (!c) return;
+      const hs = (c.hotels_full && c.hotels_full.length ? c.hotels_full : (c.hotels || []).map((h, k) => ({ HotelName: h, CityName: (c.cities || [])[k] || '' })));
+      modal({ title: 'Check with AI', body: `<div class="sub" style="margin-bottom:8px">${hs.map((h, k) => `${k + 1}. ${esc(h.HotelName)} <span class="sub">${esc(h.CityName || '')}</span>`).join('<br>')}</div>${mmAiHtml(hs, '')}`, buttons: [{ label: 'Close', cls: 'ghost', value: null }], onOpen: m => mmWire(m) }); });
     box.querySelectorAll('[data-hh]').forEach(b => b.onclick = async () => { try { await rpcSave('mapmate_hide', { p_compare: b.dataset.hh, p_hidden: b.dataset.v === '1' }); } catch (e) { return; } reload(); });
     box.querySelectorAll('[data-hd]').forEach(b => b.onclick = async () => { if (!await confirmBox('Delete this Compare?', 'It disappears from every history. Votes and trusted results already counted stay.', 'Delete', 'Cancel', true)) return; try { await rpcSave('mapmate_delete', { p_compare: b.dataset.hd }, 'Deleted'); } catch (e) { return; } reload(); });
   };
