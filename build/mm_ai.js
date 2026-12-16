@@ -129,7 +129,8 @@ const mmAuditLine = (ai, au) => !au || !au.verdict ? 'No MapMate full audit resu
   : ai === au.verdict ? `The AI and the audit agree: ${ai}.` : `AI says ${ai}, audit says ${au.verdict} - check the proof links.`;
 function mmAiResultHtml(hs, P, C, au, aiName, savedAt) {
   const R = { hs, pairs: [{ i: 0, j: 1 }] }, lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
-  const vOk = C.ok.filter(c => c.site), card = cmpAudHtml(R, [C.row], { title: 'From AI (checked by MapMate)', sub: `${aiName ? aiName + ' answer' : 'AI answer'}${savedAt ? ' · saved ' + fmtDT(savedAt) : ''} · links checked with the audit's property-page rule`, saved: true, noFix: true, noAi: true, only: 0 });
+  if (aiName === MM_CLAUDE_AI && C.row && C.row.data) C.row.data.scenario = 'From Claude (checked by MapMate)';
+  const vOk = C.ok.filter(c => c.site), card = cmpAudHtml(R, [C.row], { title: aiName === MM_CLAUDE_AI ? 'From Claude (checked by MapMate)' : 'From AI (checked by MapMate)', sub: `${aiName === MM_CLAUDE_AI ? "Claude's answer through the MapMate connector" : aiName ? aiName + ' answer' : 'AI answer'}${savedAt ? ' · saved ' + fmtDT(savedAt) : ''} · links checked with the audit's property-page rule`, saved: true, noFix: true, noAi: true, only: 0 });
   const cmp = `<div class="pline mmaicmp ${au && au.verdict && au.verdict !== C.v ? 'mis' : ''}"><b>${esc(mmAuditLine(C.v, au))}</b>${au && au.at ? ` <span class="sub">(audit of ${esc(fmtDT(au.at))})</span>` : ''}</div>`;
   const links = `<div class="pline"><b>Every link in the AI's answer</b> <span class="sub">(Verified = a real ${MM_SITES3.join(' / ')} property page whose name matches the hotel; MapMate cannot open the pages, so open them to confirm)</span><br>${
     vOk.map(c => `<span class="okm">Verified</span> ${lk(c.url, `${c.site}${c.id ? ' ' + c.id : ''}`)} <span class="sub">${esc(c.ctx)} · hotel ${c.hotel + 1}</span>`).concat(
@@ -193,9 +194,9 @@ async function mmAiHistHtml(all, hidden, q) {
   if (!rows.length) return '';
   MM_AIHIST = rows;
   const mine = r => ME && r.email === ME.email;
-  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer"; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
+  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer" and "Ask Claude (admin)"; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
     <div data-foldbox="aihist${all ? 'all' : ''}"><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>AI</th><th>Result</th><th>Audit</th><th></th></tr></thead><tbody>${rows.map((r, n) => `<tr class="${r.hidden ? 'mmhid' : ''}">
-    <td>${esc(fmtDT(r.created_at))}${r.hidden ? '<br><span class="sub">hidden</span>' : ''}</td>${all ? `<td>${esc(r.name || r.email)}</td>` : ''}<td>${(r.names || []).map((h, k) => `${k + 1}. ${esc(h)}`).join('<br>')}</td><td>${esc(r.ai || '')}</td>
+    <td>${esc(fmtDT(r.created_at))}${r.hidden ? '<br><span class="sub">hidden</span>' : ''}</td>${all ? `<td>${esc(r.name || r.email)}</td>` : ''}<td>${(r.names || []).map((h, k) => `${k + 1}. ${esc(h)}`).join('<br>')}</td><td>${esc(r.ai === MM_CLAUDE_AI ? 'From Claude (checked by MapMate)' : r.ai || '')}</td>
     <td>${mmVerdChips([{ verdict: r.verdict }])}${r.manual ? '<br><span class="mis">Manual check recommended</span>' : ''}</td><td>${r.audit_verdict ? mmVerdChips([{ verdict: r.audit_verdict }]) + (r.audit_verdict !== r.verdict ? '<br><span class="mis">differs</span>' : '') : '<span class="sub">none yet</span>'}</td>
     <td class="mmact"><button class="sm" data-aih="${n}">Open</button>${mine(r) ? `<button class="sm ghost" data-aihh="${n}">${r.hidden ? 'Unhide' : 'Hide'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
 }
@@ -206,4 +207,79 @@ function mmAiHistWire(box, reload) {
     mmAiPaste(hs, (r.parsed || {}).mode, r); });
   box.querySelectorAll('[data-aihh]').forEach(b => b.onclick = async () => { const r = MM_AIHIST[+b.dataset.aihh]; if (!r) return;
     try { await rpcSave('mapmate_ai_hide', { p_id: r.id, p_hidden: !r.hidden }, r.hidden ? 'Shown again' : 'Hidden from your view (not deleted)'); } catch (e) { return; } reload && reload(); });
+}
+
+// ---------- Ask Claude (admin): the "Needs Claude" queue, answered by the admin's own Claude chat through the MapMate connector ----------
+const MM_CLAUDE_AI = 'Claude (connector)';
+const mmClaudeOn = () => !!(ME && ME.settings && +ME.settings.claude_connector === 1);
+const MM_CQ_TXT = { waiting: 'Waiting for Claude. Claude checks the queue only when the admin asks it in her Claude chat.', working: 'Claude is checking this pair now…', failed: 'Claude could not finish this pair.' };
+async function mmClaudeAsk(b) {
+  const x = MM_AIHS[b.dataset.mmask]; if (!x) return;
+  const hs = x.hs.slice(0, 2), key = cmpPKey(hs[0], hs[1]);
+  const fb = b.dataset.v ? b : [...document.querySelectorAll('[data-mmask][data-v]')].find(x => x.dataset.v && x.parentNode.querySelector(`[data-mmaskst="${CSS.escape(key)}"]`));
+  const free = fb && fb.dataset.v ? { verdict: fb.dataset.v, confidence: fb.dataset.c || null } : null;
+  b.disabled = true;
+  try {
+    const r = await rpc('mapmate_claude_ask', { p_compare: (MM.cur && MM.cur.id) || null, p_pair_key: key, p_mode: x.mode || MODE,
+      p_hotels: hs.map(h => Object.fromEntries(Object.entries(h).filter(([k, v]) => v != null && v !== '' && typeof v !== 'object' && String(v).length < 300))), p_free: free });
+    toast(r.already ? 'This pair is already in the Needs Claude queue' : 'Added to the Needs Claude queue');
+  } catch (e) { toast(e.message); b.disabled = false; return; }
+  mmClaudePaint(document);
+}
+async function mmClaudePaint(root) {
+  const els = [...root.querySelectorAll('[data-mmaskst]')]; if (!els.length) return;
+  const keys = [...new Set(els.map(e => e.dataset.mmaskst))];
+  let rows = []; try { rows = await rpc('mapmate_claude_status', { p_keys: keys }); } catch (e) { return; }
+  let open = false;
+  els.forEach(e => {
+    const r = rows.find(x => x.pair_key === e.dataset.mmaskst), btn = e.parentNode.querySelector('[data-mmask]');
+    if (!r) return;
+    if (r.status === 'done') {
+      e.innerHTML = `<span class="okm">Claude's answer is ready</span> <span class="sub">${esc(fmtDT(r.done_at))}</span> <button type="button" class="sm ghost" data-mmcans="${esc(r.answer_id)}">Open</button>`;
+      if (btn) { btn.disabled = false; btn.textContent = 'Ask Claude again (admin)'; }
+      e.querySelector('[data-mmcans]').onclick = () => mmClaudeOpen(r.answer_id, e.dataset.mmaskst);
+    } else {
+      open = open || r.status !== 'failed';
+      e.innerHTML = `<span class="${r.status === 'failed' ? 'mis' : 'mmcqw'}">${esc(MM_CQ_TXT[r.status] || r.status)}</span> <span class="sub">asked ${esc(fmtDT(r.created_at))}${r.mine ? '' : ' by someone else (the answer is shared)'}</span>`;
+      if (btn) btn.disabled = r.status !== 'failed';
+    }
+  });
+  clearTimeout(mmClaudePaint.t);
+  if (open) mmClaudePaint.t = setTimeout(() => mmClaudePaint(document), 20000);   // the user sees "working" and "done" without reloading
+}
+async function mmClaudeOpen(id, key) {
+  let rows = []; try { rows = await rpc('mapmate_ai_list', { p_keys: [key] }); } catch (e) { toast(e.message); return; }
+  const r = (rows || []).find(x => x.id === id); if (!r) { toast('The answer was not found'); return; }
+  const hs = ((r.parsed || {}).hotels || []).length ? r.parsed.hotels : (r.names || []).map(n => ({ HotelName: n, CityName: '' }));
+  mmAiPaste(hs, (r.parsed || {}).mode, r);
+}
+// Settings: the switch and the one connector link (only Pratiksha's Claude account uses it)
+async function mmConnectorHtml() {
+  let i; try { i = await rpc('mapmate_admin_connector_info'); } catch (e) { return `<div class="msg bad">${esc(e.message)}</div>`; }
+  const a = i.active;
+  return `<h3 class="mmh3">Claude connector <button type="button" class="link mmfl" data-fold="cconn" data-what=""></button></h3><div data-foldbox="cconn"><div class="mmset">
+    <div class="mmsetrow"><span><b>Claude connector</b> <span class="${i.on ? 'okm' : 'sub'}">${i.on ? 'ON' : 'OFF'}</span><br><span class="sub">ON shows the "Ask Claude (admin)" button on results. Pairs then wait in the "Needs Claude" queue until the admin tells Claude, in her own Claude chat, "process the MapMate queue". MapMate never starts Claude by itself and never uses the audit runner.</span></span>
+      <button class="sm${i.on ? ' ghost' : ''}" data-ccsw="${i.on ? 0 : 1}">${i.on ? 'Switch off' : 'Switch on'}</button></div>
+    <div class="mmsetrow"><span><b>Connector link</b> ${a ? `<span class="okm">active</span>` : '<span class="sub">none</span>'}<br><span class="sub">${a ? `Created ${esc(fmtDT(a.created_at))} by ${esc(a.created_by)} · last used ${a.last_used ? esc(fmtDT(a.last_used)) : 'never'}. The link is shown only once, when it is created.` : 'Create the link, then add it in Claude as a custom connector. It is shown only once.'}</span></span>
+      <span><button class="sm" data-ccnew="1">${a ? 'Create a new link' : 'Create connector link'}</button>${a ? ' <button class="sm ghost" data-ccrev="1">Revoke</button>' : ''}</span></div>
+    <div class="mmsetrow"><span><b>Needs Claude queue</b><br><span class="sub">${i.waiting} waiting · ${i.working} being checked</span></span><span></span></div></div>
+    <details class="mmccsteps"><summary>How to connect it in Claude</summary><ol>
+      <li>Create the connector link here and copy it.</li><li>In Claude (claude.ai or the Claude app), open <b>Settings</b>, then <b>Connectors</b>.</li><li>Click <b>Add custom connector</b>.</li><li>Name: <b>MapMate</b>. Remote MCP server URL: paste the link. Leave the advanced settings (OAuth) empty.</li><li>Click <b>Add</b>.</li>
+      <li>In a new chat, open the <b>+</b> (Search and tools) menu and make sure <b>MapMate</b> and <b>Web search</b> are on.</li><li>Type: <b>process the MapMate queue</b>. Claude asks to allow each MapMate tool the first time; allow it.</li></ol>
+      <div class="sub">Free plan: 1 custom connector. Team plan: only an Owner can add it. Anyone with the link can use the queue tools, so do not share it; Revoke makes it stop at once.</div></details></div>`;
+}
+function mmConnectorWire(box, reload) {
+  box.querySelectorAll('[data-ccsw]').forEach(b => b.onclick = async e => { e.preventDefault();
+    try { await rpcSave('mapmate_admin_setting', { p_key: 'claude_connector', p_value: +b.dataset.ccsw }, +b.dataset.ccsw ? 'Claude connector switched on' : 'Claude connector switched off'); } catch (er) { toast(er.message); return; } await loadMe().catch(() => {}); reload(); });
+  box.querySelectorAll('[data-ccrev]').forEach(b => b.onclick = async e => { e.preventDefault();
+    if (!await confirmBox('Revoke the connector link?', 'Claude can no longer use MapMate until you create a new link and add it again.', 'Revoke', 'Cancel')) return;
+    try { await rpcSave('mapmate_admin_connector_revoke', {}, 'Connector link revoked'); } catch (er) { toast(er.message); return; } reload(); });
+  box.querySelectorAll('[data-ccnew]').forEach(b => b.onclick = async e => { e.preventDefault();
+    if (b.textContent.startsWith('Create a new') && !await confirmBox('Create a new link?', 'The old link stops working. Replace it in Claude afterwards.', 'Create', 'Cancel')) return;
+    let r; try { r = await rpc('mapmate_admin_connector_new'); } catch (er) { toast(er.message); return; }
+    const link = `${window.MAPMATE_CONFIG.supabaseDirectUrl}/functions/v1/mapmate-mcp/${r.token}`;
+    await modal({ title: 'Connector link (shown only once)', body: `<div class="sub">Copy it now and paste it in Claude: Settings, Connectors, Add custom connector. Do not paste it in chats or share it.</div><input type="text" readonly id="mmcclink" value="${esc(link)}" style="width:100%;margin-top:8px"><div style="margin-top:8px"><button type="button" class="sm" id="mmcccp">Copy link</button></div>`,
+      buttons: [{ label: 'Done', cls: 'ghost', value: null }],
+      onOpen: root => { root.querySelector('#mmcccp').onclick = () => mmCopy(link).then(ok => toast(ok ? 'Link copied' : 'Select the link and copy it')); } });
+    reload(); });
 }

@@ -502,6 +502,7 @@ function mmAiHtml(hs, label, conf, title, mode) {
     <div class="mmaibtns"><a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Search on Google</a>
     <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button>
     <button type="button" class="sm" data-mmpaste="${id}">Paste the AI's answer</button></div>
+    ${mmClaudeOn() ? `<div class="mmaibtns mmask" data-mmaskbox="${id}"><button type="button" class="sm" data-mmask="${id}" data-v="${esc(label || '')}" data-c="${esc(conf || '')}">Ask Claude (admin)</button> <span class="mmaskst sub" data-mmaskst="${esc(cmpPKey(hs[0], hs[1]))}">Puts this pair in the "Needs Claude" queue. Claude checks it only when the admin asks it to process the queue in her Claude chat, so it can take hours.</span></div>` : ''}
     <div class="sub mmainote">Without web search the AI can give a wrong answer. Paste its answer back here: MapMate checks every link with the audit's property-page check.</div></div></div>`;
 }
 async function mmCopy(t) {   // clipboard, with an old-browser fallback
@@ -510,6 +511,8 @@ async function mmCopy(t) {   // clipboard, with an old-browser fallback
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.reuse = null; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
+  root.querySelectorAll('[data-mmask]').forEach(b => b.onclick = () => mmClaudeAsk(b));
+  if (mmClaudeOn()) mmClaudePaint(root);
   root.querySelectorAll('[data-mmpaste]').forEach(b => b.onclick = () => { const x = MM_AIHS[b.dataset.mmpaste]; if (x) mmAiPaste(x.hs, x.mode); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
   // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
@@ -676,8 +679,10 @@ const MM_TSET = [
   ['join_code', 'Team join code (optional)', 'If set, a new person must also type this code the first time (share it with the team yourself). Leave empty to switch it off.', v => typeof v === 'string' ? v : '']];
 async function pgSettings() {
   const box = $('settingsBody'); await loadMe().catch(() => {}); const s = (ME && ME.settings) || {};
-  box.innerHTML = `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
+  const cc = await mmConnectorHtml();
+  box.innerHTML = cc + `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
     <h3 class="mmh3">Limits</h3><div class="mmset">${MM_SET.map(([k, t, d]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="number" min="0" step="1" data-sk="${k}" value="${esc(s[k] ?? '')}"><button class="sm" data-ss="${k}">Save</button></label>`).join('')}</div>`;
+  mmConnectorWire(box, pgSettings); mmFoldApply();
   box.querySelectorAll('[data-ts]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ts, v = box.querySelector(`[data-tk="${k}"]`).value;
     try { await rpcSave('mapmate_admin_text_setting', { p_key: k, p_value: v }, k === 'join_code' ? (v.trim() ? 'Join code saved' : 'Join code switched off') : 'Allowed domains saved'); } catch (er) { toast(er.message); return; } pgSettings(); });
   box.querySelectorAll('[data-ss]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ss, v = +box.querySelector(`[data-sk="${k}"]`).value;
