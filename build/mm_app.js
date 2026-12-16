@@ -473,7 +473,7 @@ async function mmCopy(t) {   // clipboard, with an old-browser fallback
   try { const x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); const ok = document.execCommand('copy'); x.remove(); return ok; } catch (e) { return false; }
 }
 function mmWire(root) {
-  root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
+  root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.reuse = null; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
   // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
   root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { mmCopy(a.dataset.mmaicp).then(ok => { if (ok) toast(a.dataset.paste ? 'Prompt copied, paste it (Ctrl+V)' : `Prompt copied. If the ${a.dataset.ai} box is empty, paste it (Ctrl+V).`); else if (a.dataset.paste) prompt('Copy the prompt, then paste it (Ctrl+V):', a.dataset.mmaicp); }); }));
