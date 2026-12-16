@@ -534,7 +534,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   const done = RW.length && RW.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
   const head = `<div class="audh"><b>${esc(OPT.title || 'Audit result')}</b> <span class="sub">${OPT.title ? '' : 'same research and rules as a file audit'}</span>`;
   if (!done) {
-    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
+    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'waiting' ? `Waiting your turn${st.wait && st.wait.place ? ` (number ${st.wait.place} in the queue)` : ''}…` : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
       : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
       : s === 'failed' ? `<span class="mis">The audit could not run: ${esc(st.notes || '')}</span>` : s === 'cancelled' ? 'Stopped.' : esc(s);
     const slow = false && s === 'queued' && Date.now() - CMP_AUD.at > 120000 ? `<div class="sub">The runner has not picked it up yet. It checks every 15 s while it runs; it restarts every hour at :12 IST, so between about :08 and :14 IST a Compare waits for the restart. Your quick look below is ready meanwhile.</div>` : '';

@@ -1185,7 +1185,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-16-0544';
+const BUILD = 'mapmate-2026-12-16-0633';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -1812,7 +1812,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   const done = RW.length && RW.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
   const head = `<div class="audh"><b>${esc(OPT.title || 'Audit result')}</b> <span class="sub">${OPT.title ? '' : 'same research and rules as a file audit'}</span>`;
   if (!done) {
-    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
+    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'waiting' ? `Waiting your turn${st.wait && st.wait.place ? ` (number ${st.wait.place} in the queue)` : ''}…` : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
       : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
       : s === 'failed' ? `<span class="mis">The audit could not run: ${esc(st.notes || '')}</span>` : s === 'cancelled' ? 'Stopped.' : esc(s);
     const slow = false && s === 'queued' && Date.now() - CMP_AUD.at > 120000 ? `<div class="sub">The runner has not picked it up yet. It checks every 15 s while it runs; it restarts every hour at :12 IST, so between about :08 and :14 IST a Compare waits for the restart. Your quick look below is ready meanwhile.</div>` : '';
@@ -2553,6 +2553,69 @@ function mmAiHistWire(box, reload) {
     try { await rpcSave('mapmate_ai_hide', { p_id: r.id, p_hidden: !r.hidden }, r.hidden ? 'Shown again' : 'Hidden from your view (not deleted)'); } catch (e) { return; } reload && reload(); });
 }
 
+// ---------- Found by web search (extra): a free background helper that runs while the audit runs ----------
+// It never gives the verdict (that always comes from the audit), never delays the audit, and switches itself off when every free quota is used.
+// Searches go through MapMate's mapmate-search edge function (keys stay on the server); at most 3 per Compare; pairs already saved are skipped.
+const MM_WEB = { gen: -1, state: '', data: null };
+function mmWebQueries(hs) {
+  const q = [], nm = h => String(h.HotelName || '').trim(), city = h => [h.CityName, h.CountryName].filter(Boolean).join(' ');
+  hs.slice(0, 3).forEach((h, i) => { if (nm(h)) q.push({ hotel: i, kind: 'listing', ota: true, q: `"${nm(h)}" ${city(h)} booking.com OR expedia OR hotels.com` }); });
+  if (q.length < 3 && nm(hs[0])) q.push({ hotel: 0, kind: 'aka', ota: false, q: `"${nm(hs[0])}" ${city(hs[0])} "formerly" OR "previously" OR "also known as" OR OYO OR "Capital O"` });
+  return q.slice(0, 3);
+}
+const MM_WEB_AKA_RX = /\b(formerly|previously|also known as|a\.?k\.?a\.?|renamed|rebranded|now called|OYO\s*\d+|Capital O\s*\d+)\b/i;
+function mmWebDigest(hs, res) {   // every link: which site, which hotel, Verified (property page + hotel name) or Not verified; also-known-as lines
+  const links = [], aka = [], seen = new Set();
+  (res.results || []).forEach(r => (r.items || []).forEach(it => {
+    if (!it.url || seen.has(it.url)) return; seen.add(it.url);
+    const [site] = mmListingId(it.url);
+    if (site) { const c = mmLinkCheck(it.url, null, hs, r.kind === 'listing' ? r.hotel : null); links.push({ url: it.url, title: it.title, site, id: c.id, ok: c.ok, why: c.why, hotel: c.ok ? c.hotel : null, source: r.source }); }
+    const txt = `${it.title} ${it.snippet}`;
+    if (MM_WEB_AKA_RX.test(txt)) { const m = txt.match(new RegExp(`[^.]{0,90}${MM_WEB_AKA_RX.source}[^.]{0,90}`, 'i')); aka.push({ hotel: r.hotel, text: (m ? m[0] : txt).trim().slice(0, 220), url: it.url, source: r.source }); }
+  }));
+  return { at: new Date().toISOString(), used: res.used || {}, links, aka: aka.slice(0, 6) };
+}
+async function mmWebStart(R, gen) {   // fire and forget: the audit is already queued and never waits for this
+  MM_WEB.gen = gen; MM_WEB.state = 'running'; MM_WEB.data = null;
+  try {
+    const { data, error } = await sb.functions.invoke('mapmate-search', { body: { token: MM.token, queries: mmWebQueries(R.hs) } });
+    if (MM_WEB.gen !== gen) return;
+    if (error || !data || data.off) { MM_WEB.state = 'off'; return; }   // no key / every free quota used / an error: off, silently
+    MM_WEB.data = mmWebDigest(R.hs, data); MM_WEB.state = 'done';
+    if (MM.cur && MM.cur.id) rpc('mapmate_extra_save', { p_compare: MM.cur.id, p_extra: MM_WEB.data }).catch(() => {});
+    cmpPaint();
+  } catch (e) { if (MM_WEB.gen === gen) MM_WEB.state = 'off'; }
+}
+// what the helper found that the audit's own result does not have, and whether it could change the answer
+function mmWebVsAudit(R, rows, X) {
+  const have = new Set(); (rows || []).forEach(r => ((r.data || {}).listings || []).forEach(l => { const [s, id] = mmListingId(l.url); if (id) have.add(s + '|' + id); }));
+  const ok = X.links.filter(l => l.ok), extra = ok.filter(l => !have.has(l.site + '|' + l.id)), lines = [], manual = [];
+  extra.forEach(l => lines.push(`${l.site} page for hotel ${l.hotel + 1} (${l.id}) that is not in the audit's links`));
+  (rows || []).forEach((row, n) => {
+    const p = R.pairs[n] || { i: 0, j: 1 }, v = mmLean(row, R, p).v;
+    ['Booking.com', 'Expedia', 'Hotels.com'].forEach(s => {
+      const a = new Set(ok.filter(l => l.site === s && l.hotel === p.i).map(l => l.id)), b = new Set(ok.filter(l => l.site === s && l.hotel === p.j).map(l => l.id));
+      const sep = [...a].some(x => !b.has(x)) && [...b].some(x => !a.has(x));
+      if (v === 'Same' && sep && a.size && b.size) manual.push(`web search found 2 separate ${s} pages (hotel ${p.i + 1} and hotel ${p.j + 1}), a possible double web, but the audit says Same`);
+    });
+  });
+  return { extra, lines, manual };
+}
+function mmWebHtml(R) {
+  const X = MM_WEB.data || (MM.cur && MM.cur.extra) || null;
+  if (!X) return MM_WEB.state === 'running' ? '<div class="sub mmweb">Web search (extra) is running in the background…</div>' : '';
+  const rows = CMP_AUD.st && CMP_AUD.st.status === 'done' ? CMP_AUD.rows : null, V = rows ? mmWebVsAudit(R, rows, X) : { lines: [], manual: [] };
+  const lk = l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title || l.url)}</a>`;
+  const list = X.links.length ? X.links.map(l => `<div class="pline">${l.ok ? '<span class="okm">Verified</span>' : '<span class="mis">Not verified</span>'} <b>${esc(l.site)}</b> ${lk(l)} <span class="sub">${l.ok ? 'hotel ' + (l.hotel + 1) : esc(l.why)} · ${esc(l.source)}</span></div>`).join('')
+    : '<div class="sub">No Booking.com, Expedia or Hotels.com pages found by the web search.</div>';
+  const aka = X.aka.length ? '<div class="pline"><b>Possible also-known-as (not verified):</b><br>' + X.aka.map(a => `${esc(a.text)} <a href="${esc(a.url)}" target="_blank" rel="noopener">source</a> <span class="sub">hotel ${a.hotel + 1}</span>`).join('<br>') + '</div>' : '';
+  const ex = V.lines.length ? `<div class="pline"><b>Web search found extra:</b> ${V.lines.map(esc).join('; ')}</div>` : rows ? '<div class="pline sub">Web search found nothing the audit did not already have.</div>' : '';
+  const man = V.manual.length ? `<div class="pline mis"><b>Manual check recommended:</b> ${V.manual.map(esc).join('; ')}</div>` : '';
+  return `<div class="pcard audpair mmweb"><div class="ptitle"><b>Found by web search (extra)</b> <span class="sub">not part of the audit; the verdict always comes from the audit · sources: ${esc(Object.keys(X.used || {}).join(', ') || '-')}</span>
+    <span class="sp"></span><button type="button" class="link mmfl" data-fold="web" data-what="web search"></button></div><div data-foldbox="web">${ex}${man}${list}${aka}
+    <div class="sub">Verified = a real Booking.com / Expedia / Hotels.com property page whose name matches the hotel. Open the pages to confirm.</div></div></div>`;
+}
+
 // ---------- MapMate: session, Compare wiring, free check, history and admin pages ----------
 const MM_V2DB = { same: 'Same', diff: 'Different', manual: 'Different' };
 const MM_DB2V = { Same: 'same', Different: 'diff', 'Need Manual Check': 'diff' };
@@ -2798,7 +2861,7 @@ function mmPairs(hs) {   // what the database needs to find the same pair again 
 }
 function cmpAudStop() { clearInterval(CMP_AUD.poll); CMP_AUD.poll = null; }
 function cmpAudReset() {   // a new Compare: the earlier audit job keeps running (it is saved in history), only this page stops following it
-  cmpAudStop(); MM.reuse = null; MM.free = null; MM.prev = null; MM.cur = null;
+  cmpAudStop(); MM.reuse = null; MM.free = null; MM.prev = null; MM.cur = null; MM_WEB.gen = -1; MM_WEB.state = ''; MM_WEB.data = null;
   Object.assign(CMP_AUD, { job: null, rows: [], st: { status: 'preparing' }, err: '', poll: null, at: Date.now(), gen: CMP_AUD.gen + 1 });
 }
 setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AUD.st) c.textContent = cmpAudClock(Date.now() - CMP_AUD.at); }, 1000);   // live timer
@@ -2817,9 +2880,13 @@ async function cmpAudStart(R) {
     await mmLoadStates(); cmpPaint(); return;
   }
   mmUse(st);
-  MM.cur = { id: st.compare_id, kind: st.ok ? 'audit' : 'free', job_id: st.job_id };
+  MM.cur = { id: st.compare_id, kind: 'audit', job_id: st.job_id };
   if (previousOf && (st.previous || []).some(Boolean)) MM.prev = st.previous;
-  if (!st.ok) { CMP_AUD.st = { status: 'none' }; cmpPaint(); mmStartFree(st.reason, gen); return; }
+  if (!st.ok) { CMP_AUD.st = { status: 'none' }; cmpPaint(); mmStartFree(st.reason, gen); return; }   // daily limit: a clear message + Check with AI, never a weaker result
+  if (st.shared) {   // the same hotels are being compared right now by someone else: follow that job, same result for both
+    MM.shared = true; CMP_AUD.job = { id: st.job_id }; CMP_AUD.st = { status: st.status === 'running' ? 'processing' : st.status || 'queued' }; cmpPaint();
+    CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); cmpAudPoll(gen); return;
+  }
   try {
     // no waiting: OpenStreetMap coordinates are added only when the quick look already has them (they were used in 1 of 18 jobs; the runner checks the location itself)
     if (CMP_AUD.gen !== gen) return;
@@ -2834,9 +2901,10 @@ async function cmpAudStart(R) {
     const path = `mapmate/${st.job_id}/compare.xlsx`, names = R.hs.map(h => h.HotelName).join(' vs ');
     const up = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: MIME['.xlsx'] }), { contentType: MIME['.xlsx'], upsert: true });
     if (up.error) throw up.error;
-    await rpc('mapmate_queue', { p_compare: st.compare_id, p_path: path, p_names: names });
+    const q = await rpc('mapmate_queue', { p_compare: st.compare_id, p_path: path, p_names: names });
     if (CMP_AUD.gen !== gen) return;
-    CMP_AUD.job = { id: st.job_id }; CMP_AUD.st = { status: 'queued' }; cmpPaint();
+    CMP_AUD.job = { id: st.job_id }; CMP_AUD.st = { status: q && q.status === 'waiting' ? 'waiting' : 'queued', wait: q }; cmpPaint();
+    mmWebStart(R, gen);   // the free web-search helper runs beside the audit; the audit never waits for it
     CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); cmpAudPoll(gen);
   } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = String(e.message || e); cmpPaint(); mmStartFree('error', gen); } }
 }
@@ -2850,24 +2918,28 @@ async function cmpAudPoll(gen) {
     cmpAudStop(); MM.cur = c; CMP_AUD.rows = (c.result || []).map(r => ({ verdict: r.verdict, data: r.data || {} })); CMP_AUD.st = { status: 'done' };
     await mmLoadStates(); loadMe().catch(() => {});
   } else if (c.status === 'failed' || js === 'failed' || js === 'cancelled') {
-    cmpAudStop(); CMP_AUD.st = { status: 'failed', notes: job.notes || '' }; if (!MM.free) mmStartFree('failed', gen);
+    cmpAudStop(); CMP_AUD.st = { status: 'failed', notes: job.notes || '' }; mmStartFree('failed', gen);
   } else {
-    CMP_AUD.st = { status: js === 'processing' ? 'processing' : 'queued', notes: job.notes || '' };
-    const S = MM.settings(), mins = (Date.now() - CMP_AUD.at) / 60000;
-    if (!MM.free && js === 'queued' && mins >= S.wait_start_min) mmStartFree('slow_start', gen);
-    else if (!MM.free && mins >= S.wait_done_min) mmStartFree('slow_done', gen);
+    const w = c.wait || {};
+    CMP_AUD.st = { status: js === 'processing' ? 'processing' : c.status === 'waiting' ? 'waiting' : 'queued', notes: job.notes || '', wait: w };
+    // a long wait (over 3 minutes expected or already waited) or the runner not picking jobs up: say so clearly and offer Check with AI; the job stays in the queue
+    const waited = (Date.now() - CMP_AUD.at) / 1000, notStarted = js !== 'processing';
+    const why = notStarted && (w.oldest_queued_s || 0) > 150 ? 'runner' : notStarted && ((w.est_s || 0) > 180 || waited > 180) ? 'wait' : waited > 600 ? 'slow_done' : '';
+    if (why) mmStartFree(why, gen); else if (MM.free && ['runner', 'wait'].includes(MM.free.reason)) MM.free = null;
   }
   const ae = document.activeElement, typing = ae && $('cmpout').contains(ae) && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName);
   if (!typing && CMP.tab !== 'map') cmpPaint();
 }
 function mmWaitNote() {
-  const S = MM.settings();
-  return `Compare jobs go first in the audit queue. If it has not started after ${S.wait_start_min} min (or is not finished after ${S.wait_done_min} min), the free check is shown meanwhile and the full result replaces it when ready.`;
+  return 'Each Compare runs as its own audit job. People take turns (at most 2 running each); if the same hotels are already being compared, you get that result too. If the wait gets long, Check with AI is offered meanwhile.';
 }
 
 // ---------- free check (not the full audit): the audit's own rules + OpenStreetMap / Wikidata, in the browser ----------
 const MM_WHY = {
-  limit: () => `You have used today's ${ME ? ME.daily_limit : ''} full audits. The limit protects the team's plan and resets at midnight (India time).`,
+  limit: () => `You have used today's ${ME ? ME.daily_limit : ''} full audits. The limit protects the team's plan and resets at midnight (India time). Saved pairs still open at once.`,
+  wait: () => { const w = (CMP_AUD.st || {}).wait || {}; return `Many people are comparing right now${w.place ? `: you are number ${w.place} in the queue` : ''}. Expected wait about ${cmpAudClock((w.est_s || 180) * 1000)}.`; },
+  runner: () => { const d = new Date(), n = new Date(d); n.setUTCMinutes(42, 0, 0); if (n <= d) n.setUTCHours(n.getUTCHours() + 1);
+    return `The audit runner is not picking up Compares right now (it may be restarting or the team's plan limit may be reached). Your Compare stays in the queue; the runner restarts every hour, next at ${n.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`; },
   queue: () => 'Several Compares are already waiting for the audit runner, so this one was not added to the queue.',
   busy: () => 'Your previous Compare is still running. One full audit at a time per person.',
   failed: () => 'The full audit could not run this time.',
@@ -2880,27 +2952,21 @@ function mmFreeOf(F) {   // the free check: always Same or Different; never full
   let confidence = F.conf || 'Low'; if (confidence === 'High' && !['Links', 'Correction'].includes(F.src)) confidence = 'Medium';
   return { verdict, confidence, why, source: F.src || 'Rules', manual: confidence === 'Low' ? why.replace(/^Not enough evidence for the same hotel \(?|\)$/g, '') || 'not enough evidence' : '' };
 }
-async function mmStartFree(reason, gen) {
-  MM.free = { reason, state: 'waiting' }; cmpPaint();
-  for (let k = 0; k < 120 && CMP_AUD.gen === gen; k++) { const R = CMP.res; if (R && R.pairs.length && CMP.web && !CMP.running) break; await sleep(500); }   // the quick look's web check, at most 60 s
-  if (CMP_AUD.gen !== gen || !MM.free) return;
-  const R = CMP.res; if (!R) { MM.free.state = 'none'; cmpPaint(); return; }
-  const rows = R.pairs.map(p => mmFreeOf(p.fin || cmpVerdict(p, R)));
-  MM.free = { reason, state: 'done', rows };
-  try { if (MM.cur && MM.cur.id) await rpc('mapmate_free', { p_compare: MM.cur.id, p_result: rows, p_reason: reason }); } catch (e) {}
-  cmpPaint();
+function mmStartFree(reason, gen) {   // never a weaker result in place of the audit: a clear message and the Check with AI options
+  if (CMP_AUD.gen !== gen) return;
+  const was = MM.free && MM.free.reason; MM.free = { reason, state: 'msg' }; if (was !== reason) cmpPaint();
 }
-function mmFreeHtml(R) {   // shown only when the full audit cannot run (runner unavailable, plan limit): never a choice
+function mmFreeHtml(R) {
   const F = MM.free, why = (MM_WHY[F.reason] || (() => ''))();
-  const head = `<div class="audh"><b>Free check (not the full audit)</b> <span class="sub">${esc(why)}</span></div>`;
-  const limits = `<div class="sub mmlim">The free check uses the audit's own name and address rules, your pasted links, saved corrections, OpenStreetMap, Wikidata and Wikipedia. It does <b>not</b> search Booking.com, Expedia or Hotels.com, so it cannot see double listings.</div>`;
-  if (F.state !== 'done' && !F.saved) return `<div class="audcard mmfree">${head}<div class="audprog"><span class="spin" aria-hidden="true"></span> Running the free check (rules + open web data)…</div>${limits}</div>`;
-  const rows = F.saved ? F.rows : R.pairs.map(p => mmFreeOf(p.fin || cmpVerdict(p, R)));
-  return `<div class="audcard mmfree">${head}` + (rows || []).map((x, n) => { const p = R.pairs[n] || { i: 0, j: 1 }; if (!x) return '';
-    const v = x.verdict === 'Same' ? 'Same' : 'Different', conf = x.confidence || 'Low', man = x.manual || (conf === 'Low' ? x.why : '');
-    return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}">${v}</span><span class="conf conf-${esc(String(conf).toLowerCase())}">Confidence: ${esc(conf)}</span> <span class="mmtag">Free check (not the full audit)</span>
-      <span class="sp"></span><button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${n}">✎ Correction</button></div>
-      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${R.hs[p.i] && R.hs[p.j] ? mmSitesHtml(R, p, null) : ''}${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml({ manual: man })}</div>`; }).join('') + limits + '</div>';
+  if (F.saved && (F.rows || []).length) {   // an old free check saved before 16 Dec: shown as it was, clearly labelled
+    return `<div class="audcard mmfree"><div class="audh"><b>Free check (not the full audit)</b> <span class="sub">${esc(why)}</span></div>` + F.rows.map((x, n) => { const p = R.pairs[n] || { i: 0, j: 1 }; if (!x) return '';
+      const v = x.verdict === 'Same' ? 'Same' : 'Different', conf = x.confidence || 'Low';
+      return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}">${v}</span><span class="conf conf-${esc(String(conf).toLowerCase())}">Confidence: ${esc(conf)}</span> <span class="mmtag">Free check (not the full audit)</span></div><div class="why">${esc(x.why || '')}</div></div>`; }).join('') + '</div>';
+  }
+  const waiting = ['wait', 'runner', 'slow_done'].includes(F.reason);
+  const ai = R.pairs.map(p => R.hs[p.i] && R.hs[p.j] ? `<div class="pcard audpair">${R.pairs.length > 1 ? `<div class="ptitle">${p.i + 1} vs ${p.j + 1}</div>` : ''}${mmAiHtml([R.hs[p.i], R.hs[p.j]], '', '', 'Check with AI meanwhile (your own AI account):')}</div>` : '').join('');
+  return `<div class="audcard mmnote"><div class="audh"><b>${waiting ? 'The full audit is still in the queue' : 'The full audit could not run'}</b></div><div class="pline${waiting ? '' : ' mis'}">${esc(why)}</div>
+    <div class="sub">${waiting ? 'You do not need to do anything: the audit result appears here as soon as it is ready. Meanwhile you can check with AI:' : 'No weaker result is shown in place of the audit. You can check with AI instead:'}</div>${ai}</div>`;
 }
 // ---------- the Compare button and the blue progress line under it (elapsed time + step, like the audit portal) ----------
 const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
@@ -2916,10 +2982,11 @@ function mmRunTick() {
   else {
     const st = CMP_AUD.st || {}, s = st.status;
     if (s === 'done') { done = true; step = 'Complete: the result is below'; }
-    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Running the free check…'; }
+    else if (s === 'none' && MM.free) { done = true; step = (MM_WHY[MM.free.reason] || (() => 'The full audit could not run'))(); }
     else if (['error', 'failed', 'cancelled'].includes(s)) { done = true; step = 'The full audit could not run'; }
     else if (s === 'preparing') step = 'Sending the hotels to the audit runner…';
-    else if (s === 'queued') step = 'Waiting for the audit runner…';
+    else if (s === 'waiting') { const w = st.wait || {}; step = `Waiting your turn${w.place ? `: number ${w.place} in the queue` : ''} · about ${cmpAudClock((w.est_s || 80) * 1000)}`; }
+    else if (s === 'queued') { const w = st.wait || {}; step = (MM.shared ? 'Someone is comparing the same hotels right now: you get the same result · ' : '') + `Waiting for the audit runner${w.ahead_in_runner ? ` (${w.ahead_in_runner} ahead)` : ''}…`; }
     else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
     else step = 'Starting…';
   }
@@ -2956,7 +3023,7 @@ function mmMainHtml0(R0) {
     h += `<div class="mmside"><div><div class="mmsideh">Earlier result <span class="sub">${esc(fmtDT(pv.at))}${pv.name ? ' · ' + esc(pv.name) : ''}</span></div>${cmpAudHtml(R, rows, { title: 'Earlier result', sub: '', saved: true, noFix: true })}</div>
       <div><div class="mmsideh">New result</div>${main || '<div class="sub">No new full audit (see the free check above).</div>'}</div></div>`;
   } else h += main;
-  if (MM.free && done) h += '<div class="sub mmlim">The free check was shown while waiting; this full audit result replaces it.</div>';
+  if (st.status !== 'none') h += mmWebHtml(R);
   return h;
 }
 function mmStateHtml(R, p) {
@@ -3105,7 +3172,8 @@ async function mmOpen(id) {
   MM.cur = c; MM.reuse = null; MM.free = null; MM.prev = null; MM.states = {}; MM.alias = {};
   if (c.kind === 'reused') { MM.reuse = c; CMP_AUD.rows = (c.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} }); }
   else if (c.status === 'done') { CMP_AUD.rows = (c.result || []).map(r => ({ verdict: r.verdict, data: r.data || {} })); CMP_AUD.st = { status: 'done' }; }
-  else if (['queued', 'running'].includes(c.status)) { CMP_AUD.st = { status: 'queued' }; CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); }
+  else if (['waiting', 'queued', 'running'].includes(c.status)) { CMP_AUD.st = { status: c.status === 'waiting' ? 'waiting' : 'queued' }; CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); }
+  MM_WEB.gen = -1; MM_WEB.state = ''; MM_WEB.data = c.extra || null; MM.shared = c.reason === 'shared';
   if (c.free_result) MM.free = { reason: c.reason, state: 'done', saved: true, rows: c.free_result };
   else if (c.status === 'failed') MM.free = { reason: 'failed', state: 'done', saved: true, rows: [] };
   if (c.previous_of && c.previous) MM.prev = c.previous;
@@ -3118,7 +3186,7 @@ async function mmOpen(id) {
 
 // ---------- history ----------
 const H = { q: '', hidden: false, rows: [] };
-const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' ? 'Failed' : ['queued', 'running'].includes(c.status) ? 'Running' : c.kind === 'free' ? (c.reason === 'fast' ? 'Fast check' : 'Free check') : 'Full audit';
+const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' ? 'Failed' : c.status === 'waiting' ? 'Waiting' : ['queued', 'running'].includes(c.status) ? 'Running' : c.kind === 'free' ? (c.reason === 'fast' ? 'Fast check' : 'Free check') : 'Full audit';
 const mmVerdChips = vs => (vs || []).map(x => { const v = x.verdict === 'Same' ? 'Same' : x.verdict === 'Different' ? 'Different' : (x.verdict || '?'); return `<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}" title="${esc(x.confidence ? 'Confidence: ' + x.confidence : '')}">${esc(v)}</span>${x.manual ? ` <span class="mmchk" title="${esc('Manual check recommended: ' + x.manual)}">check</span>` : ''}`; }).join(' ');
 async function pgHistory(all) {
   const box = $(all ? 'allhistBody' : 'histBody');
@@ -3196,12 +3264,15 @@ async function pgSignins() {
 }
 // ---------- admin: settings ----------
 const MM_SET = [
-  ['daily_limit', 'Daily full audits per user', 'Full audits one user can run per day (India time). After that, Compare gives the free check.'],
+  ['daily_limit', 'Daily full audits per user', 'Full audits one user can run per day (India time). After that, Compare shows a clear message and Check with AI (never a weaker result). Saved pairs and shared jobs do not count.'],
   ['admin_daily_limit', 'Daily full audits per admin', 'The same limit for admins.'],
-  ['queue_limit', 'Queue limit', 'At most this many MapMate Compares waiting for the runner at once. More than that get the free check.'],
-  ['per_user_running', 'Running at once per user', 'Full audits one person can have running at the same time.'],
-  ['wait_start_min', 'Wait before the free check (not started), minutes', 'If the runner has not started a Compare after this, the free check is shown meanwhile.'],
-  ['wait_done_min', 'Wait before the free check (not finished), minutes', 'If a Compare is not finished after this, the free check is shown meanwhile.'],
+  ['per_user_running', 'Running at once per user', 'Full audits one person can have running at the same time; more wait their turn (people take turns).'],
+  ['compare_parallel', 'Compares at the runner at once', 'At most this many MapMate Compares are handed to the audit runner at the same time; the rest wait their turn in MapMate.'],
+  ['search_per_compare', 'Web searches per Compare (extra)', 'The free web-search helper uses at most this many searches per Compare.'],
+  ['search_daily_tavily', 'Tavily searches per day', 'Free plan: 1,000 a month (about 33 a day).'],
+  ['search_daily_exa', 'Exa searches per day', 'Free monthly credit (about 33 a day).'],
+  ['search_daily_brave', 'Brave searches per day', 'Monthly free credit (about 33 a day); needs a card on the Brave account.'],
+  ['search_daily_google', 'Google searches per day', '100 a day free, only for an existing Programmable Search key (closed to new accounts).'],
   ['max_hotels', 'Hotels per Compare (2 to 4)', 'The audit runner takes up to 4 hotels in one job.'],
   ['trust_users', 'Users needed for a trusted result', 'Different users who must agree.'],
   ['trust_ratio', 'Agreement ratio', 'The agreeing side must outnumber the other side by at least this much (3 = 3 to 1).'],
@@ -3255,6 +3326,15 @@ async function pgTrusted(state) {
   box.querySelectorAll('[data-pst]').forEach(b => b.onclick = () => pgTrusted(b.dataset.pst || ' ').then(() => {}));
 }
 // ---------- admin: usage ----------
+async function mmSearchQuota(qb) {   // the free web-search helper: today's use of each source, whether its key is set
+  qb.innerHTML = '<h3 class="mmh3">Web search helper (extra), free quota today</h3><div class="sub">Loading…</div>';
+  let q, k = {}; try { q = await rpc('mapmate_search_quota'); } catch (e) { qb.innerHTML = ''; return; }
+  try { const { data } = await sb.functions.invoke('mapmate-search', { body: { status: true } }); (data && data.sources || []).forEach(x => k[x.source] = x.key); } catch (e) {}
+  const NM = { google: 'Google Programmable Search', tavily: 'Tavily', exa: 'Exa', brave: 'Brave Search' };
+  qb.innerHTML = `<h3 class="mmh3">Web search helper (extra), free quota today</h3><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Source (in order)</th><th>Key</th><th>Used today</th><th>Left today</th><th>Failed today</th><th>This month</th></tr></thead><tbody>${(q.sources || []).map(x =>
+    `<tr><td>${esc(NM[x.source] || x.source)}</td><td>${k[x.source] ? 'set' : '<span class="sub">not set</span>'}</td><td>${x.used} / ${x.daily_limit}</td><td><b>${Math.max(0, x.daily_limit - x.used)}</b></td><td>${x.failed}</td><td>${x.month_used}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sub">At most ${q.per_compare} searches per Compare. When every source is used up for the day, the helper switches itself off and the audit carries on as normal. OpenStreetMap, Wikidata and Wikipedia need no key.</div>`;
+}
 async function pgUsage(days) {
   const box = $('usageBody'); days = days || +box.dataset.days || 7; box.dataset.days = days; box.innerHTML = '<div class="sub">Loading…</div>';
   let u; try { u = await rpc('mapmate_admin_usage', { p_days: days }); } catch (e) { box.innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
@@ -3264,6 +3344,7 @@ async function pgUsage(days) {
     <h3 class="mmh3">By user</h3>${(u.by_user || []).length ? `<div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>User</th><th>Compares</th><th>Full audits</th><th>Free checks</th><th>Reused</th></tr></thead><tbody>${u.by_user.map(x => `<tr><td>${esc(x.name || x.email)}</td><td>${x.all_n}</td><td>${x.audit}</td><td>${x.free}</td><td>${x.reused}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sub">No Compares in this period.</div>'}
     <h3 class="mmh3">Free checks, by reason</h3>${Object.keys(u.by_reason || {}).length ? `<ul>${Object.entries(u.by_reason).map(([k, n]) => `<li>${esc(R2[k] || k)}: <b>${n}</b></li>`).join('')}</ul>` : '<div class="sub">Not used in this period.</div>'}`;
   box.querySelectorAll('[data-ud]').forEach(b => b.onclick = () => pgUsage(+b.dataset.ud));
+  const qb = document.createElement('div'); box.appendChild(qb); mmSearchQuota(qb);
 }
 // ---------- feedback ----------
 async function pgFeedback() {
