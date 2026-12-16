@@ -59,6 +59,7 @@ const RULES = `HOW TO CHECK A PAIR (the audit's own criteria)
 - RULE 1 - DOUBLE WEB first: search Booking.com, Expedia and Hotels.com for each hotel ("<name> <city> booking.com" etc., then without the country, with the street, with the other hotel's name). For each site note each hotel's own property page or "Not found". Double web = ONE site has 2 separate listings (2 different property IDs) of these hotels -> Different. The same property ID in another language/country version is one listing. A Booking.com link that only redirects to a renamed property is also-known-as proof, not a second listing. Other sites never make a double web.
 - RULE 2 - no double web: name and address exactly the same -> Same. Also/formerly known as: search "<name 1>" formerly, "<name 2>" also known as, "<name 1>" "<name 2>", renamed. 100% RULE: a name is confirmed only if a reliable page clearly shows both names are one property. Confirmed also-known-as and no double web -> Same. A different street/building number alone never proves different properties. Nothing links them -> Different.
 - RULE 3 - OYO / Capital O / Collection O / Townhouse / Flagship / Spot On / Silver Key / Sunday: find the OYO ID and every former name; the same OYO ID at the same address is strong proof (100% rule).
+- RULE 4 - FIELD CHECK (always): compare the two records field by field and mark each Match, Mismatch or Missing: Name (whole name; spelling variants, brand prefixes, "The", abbreviations), Address (street and number, area, city, state/region, postal code), Country, Country code (the 2-letter code and the phone country code from the leading +). A different country code is a strong mismatch: say it clearly, e.g. "Different country code: +91 vs +971, likely NOT the same hotel". Also flag a code that does not fit the country in the address (data error) and a country or code missing on one side. Give it in save_result as field_check.
 - CONFIDENCE: High = a double web, one listing per site for both hotels, or confirmed also-known-as; Medium = one strong proof; Low = weak or conflicting. Always choose Same or Different. When unsure, fill manual_check with a short reason.
 - Use check_listing_link on every listing link before saving; fix or drop links that are Not verified.`;
 
@@ -80,6 +81,7 @@ const TOOLS = [
       also_known_as: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, proof_link: { type: 'string' }, source: { type: 'string' } } }, description: 'Confirmed names only (100% rule)' },
       possible_not_confirmed: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, link: { type: 'string' } } } },
       proof_links: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, shows: { type: 'string' } } } },
+      field_check: { type: 'object', description: 'Field by field: each { status: Match | Mismatch | Missing, note }', properties: Object.fromEntries(['name', 'address', 'country', 'country_code'].map(k => [k, { type: 'object', properties: { status: { type: 'string', enum: ['Match', 'Mismatch', 'Missing'] }, note: { type: 'string' } } }])) },
       manual_check: { type: 'string', description: 'Short reason when the evidence is weak; leave out when sure' } } } },
 ];
 
@@ -136,7 +138,9 @@ async function call(name: string, a: any, tok: string) {
     const q = await rpc('mapmate_mcp_take', { p_ctoken: tok, p_id: a.request_id }), hs = q.hotels || [], names = hs.map(hname);
     const L = (o: any) => ({ booking: o && o.booking || 'Not found', expedia: o && o.expedia || 'Not found', hotels: o && o.hotels || 'Not found' });
     const h1 = L(a.hotel_1_links), h2 = L(a.hotel_2_links), dw = a.double_web && a.double_web.link_1 && a.double_web.link_2 ? a.double_web : null;
-    const lines = [`Verdict: ${a.verdict}`, `Confidence: ${a.confidence}`, `Reason: ${String(a.reason || '').replace(/\n/g, ' ')}`,
+    const FL: Record<string, string> = { name: 'Name', address: 'Address', country: 'Country', country_code: 'Country code' }, fc = a.field_check || {};
+    const fcl = Object.keys(FL).filter(k => fc[k] && fc[k].status).map(k => `- ${FL[k]}: ${fc[k].status}${fc[k].note ? ' - ' + String(fc[k].note).replace(/\n/g, ' ') : ''}`);
+    const lines = [`Verdict: ${a.verdict}`, `Confidence: ${a.confidence}`, `Reason: ${String(a.reason || '').replace(/\n/g, ' ')}`, ...(fcl.length ? ['Field check:', ...fcl] : []),
       ...[h1, h2].flatMap((h, k) => [`Hotel ${k + 1} - ${names[k]}`, `- Booking.com: ${h.booking}`, `- Expedia: ${h.expedia}`, `- Hotels.com: ${h.hotels}`]),
       `Double web: ${dw ? `${dw.site || ''}: ${dw.link_1} and ${dw.link_2}` : 'None'}`,
       'Also known as: ' + ((a.also_known_as || []).length ? '\n' + a.also_known_as.map((x: any) => `- ${x.name} - ${x.proof_link || ''} (${x.source || 'source'})`).join('\n') : 'Not found'),
@@ -149,6 +153,7 @@ async function call(name: string, a: any, tok: string) {
     if (!manual && bad.length) manual = `${bad.length} listing link(s) not verified by MapMate`;
     if (!manual && a.verdict === 'Same' && !checks.some(c => c.verified) && !(a.also_known_as || []).length) manual = 'Same without a verified listing or confirmed also-known-as';
     if (!manual && a.confidence === 'Low') manual = 'Low confidence';
+    if (fc.country_code && fc.country_code.status === 'Mismatch' && a.verdict === 'Same') manual = (manual ? manual + '; ' : '') + 'Same, but the country code differs: ' + (fc.country_code.note || 'check it');
     const saved = await rpc('mapmate_mcp_save', { p_ctoken: tok, p_id: a.request_id, p_verdict: a.verdict, p_confidence: a.confidence, p_manual: manual || null, p_answer: lines.join('\n'),
       p_parsed: { verdict: a.verdict, confidence: a.confidence, verified: checks.filter(c => c.verified).length, notVerified: bad.length, mode: q.mode, via: 'connector', hotels: hs.map((h: any) => ({ HotelName: hname(h), CityName: h.CityName || '' })) } });
     return txt({ saved: true, answer_id: saved.answer_id, shown_to_user_as: 'From Claude (checked by MapMate)', links_checked: checks.map(c => ({ url: c.url, result: c.verified ? 'Verified' : 'Not verified', why: c.why })),
@@ -162,7 +167,7 @@ async function handle(msg: any, tok: string) {
   if (id === undefined || id === null) return null;   // notification
   const ok = (result: unknown) => ({ jsonrpc: '2.0', id, result });
   try {
-    if (m === 'initialize') return ok({ protocolVersion: P.protocolVersion || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'MapMate', version: '1.0.0' },
+    if (m === 'initialize') return ok({ protocolVersion: P.protocolVersion || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'MapMate', version: '1.1.0' },
       instructions: 'MapMate hotel-pair checks. When asked to "process the MapMate queue": call get_pending_requests, then for each request: compare_hotels(request_id), do your own web research with the audit criteria it returns, check every listing link with check_listing_link, then save_result. One pair at a time. Never invent links. ' + RULES });
     if (m === 'ping') return ok({});
     if (m === 'tools/list') return ok({ tools: TOOLS });

@@ -63,7 +63,7 @@ function mmAiParse(text) {
   t = t.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, ' $2 ').replace(/\*\*|__|`/g, '').replace(/^[ \t]*[•·*]\s+/gm, '- ').replace(/^#+\s*/gm, '');
   const urls = s => (String(s).match(/https?:\/\/[^\s<>"')\]]+/g) || []).map(u => u.replace(/[.,;:]+$/, ''));
   const siteIn = s => /booking/i.test(s) ? 'Booking.com' : /expedia/i.test(s) ? 'Expedia' : /hotels\.com/i.test(s) ? 'Hotels.com' : '';
-  const P = { verdict: '', confidence: '', reason: '', hotels: [], doubleWeb: [], aka: [], possible: [], proof: [], manual: '', cannot: false };
+  const P = { fields: {}, verdict: '', confidence: '', reason: '', hotels: [], doubleWeb: [], aka: [], possible: [], proof: [], manual: '', cannot: false };
   P.cannot = /(cannot|can't|can not|unable to|not able to) (browse|access the (web|internet)|search the web|open (web )?pages)|no (web|internet|browsing) access|do not have (web|internet|browsing)/i.test(t);
   const item = (arr, s) => { s = s.replace(/^[-–]\s*/, '').trim(); if (!s || /^(none|not found|n\/a|-)\.?$/i.test(s)) return;
     const us = urls(s), name = s.replace(/https?:\/\/\S+/g, ' ').split(/\s+[-–—]\s+|\s*\(/)[0].replace(/[:\s]+$/, '').trim();
@@ -74,6 +74,8 @@ function mmAiParse(text) {
     if ((m = l.match(/^verdict\s*[:\-–]\s*(.*)$/i))) { P.verdict = /\bdifferent\b/i.test(m[1]) ? 'Different' : /\bsame\b/i.test(m[1]) ? 'Same' : ''; sec = ''; continue; }
     if ((m = l.match(/^confidence\s*[:\-–]\s*(.*)$/i))) { const c = (m[1].match(/high|medium|low/i) || [''])[0]; P.confidence = c ? c[0].toUpperCase() + c.slice(1).toLowerCase() : ''; continue; }
     if ((m = l.match(/^reason\s*[:\-–]\s*(.*)$/i))) { P.reason = m[1].trim(); sec = ''; continue; }
+    if (/^field check\s*:?\s*$/i.test(l)) { sec = 'fc'; continue; }
+    if (sec === 'fc' && (m = l.match(/^-?\s*(name|address|country code|country)\s*[:\-–]\s*(match|mismatch|missing)\b\s*[-–—:,]?\s*(.*)$/i))) { P.fields[m[1].toLowerCase().replace(' ', '_')] = { status: m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), note: m[3].trim() }; continue; }
     if ((m = l.match(/^hotel\s*(\d)\b\s*(?:[-–—:]\s*(.*))?$/i))) { cur = { n: +m[1], name: (m[2] || '').trim(), sites: {} }; P.hotels.push(cur); sec = 'hotel'; continue; }
     if ((m = l.match(/^double web\s*[:\-–]\s*(.*)$/i))) { sec = 'dw'; if (!/^none\b/i.test(m[1].trim()) && urls(m[1]).length) P.doubleWeb.push({ site: siteIn(m[1]), urls: urls(m[1]), text: m[1] }); continue; }
     if ((m = l.match(/^also known as\s*[:\-–]\s*(.*)$/i))) { sec = 'aka'; P.akaSeen = true; item(P.aka, m[1]); continue; }
@@ -135,8 +137,10 @@ function mmAiResultHtml(hs, P, C, au, aiName, savedAt) {
   const links = `<div class="pline"><b>Every link in the AI's answer</b> <span class="sub">(Verified = a real ${MM_SITES3.join(' / ')} property page whose name matches the hotel; MapMate cannot open the pages, so open them to confirm)</span><br>${
     vOk.map(c => `<span class="okm">Verified</span> ${lk(c.url, `${c.site}${c.id ? ' ' + c.id : ''}`)} <span class="sub">${esc(c.ctx)} · hotel ${c.hotel + 1}</span>`).concat(
     C.bad.map(c => `<span class="mis">Not verified</span> ${lk(c.url, c.site || cmpHost(c.url))} <span class="sub">${esc(c.ctx)} · ${esc(c.why)}</span>`)).join('<br>') || '<span class="sub">The answer has no links.</span>'}</div>`;
+  const fk = Object.keys(MM_FLAB).filter(k => P.fields && P.fields[k]), fcCls = { Match: 'okm', Mismatch: 'mis', Missing: 'sub' };
+  const fch = fk.length ? `<div class="mmfc${/likely not|different country code/i.test((P.fields.country_code || {}).note || '') ? ' strong' : ''}"><div class="mmph"><b>Field check by the AI</b></div><table class="mmfct">${fk.map(k => `<tr><td>${MM_FLAB[k]}</td><td><span class="${fcCls[P.fields[k].status]}">${P.fields[k].status}</span></td><td class="sub">${esc(P.fields[k].note)}</td></tr>`).join('')}</table></div>` : '';
   const warn = P.cannot ? '<div class="mmmanual">The AI said it cannot browse the web. Turn on its web search and ask again.</div>' : '';
-  return `<div class="mmaires"><div class="mmph"><b>AI answer, checked by MapMate</b> <button type="button" class="link mmfl" data-fold="aires" data-what="result"></button></div><div data-foldbox="aires">${cmp}${warn}${card}${links}</div></div>`;
+  return `<div class="mmaires"><div class="mmph"><b>AI answer, checked by MapMate</b> <button type="button" class="link mmfl" data-fold="aires" data-what="result"></button></div><div data-foldbox="aires">${mmSees() ? cmp : ''}${warn}${card}${fch}${links}</div></div>`;
 }
 
 async function mmAiPaste(hs, mode, saved) {
@@ -254,6 +258,15 @@ async function mmClaudeOpen(id, key) {
   mmAiPaste(hs, (r.parsed || {}).mode, r);
 }
 // Settings: the switch and the one connector link (only Pratiksha's Claude account uses it)
+function mmVisHtml() {
+  const on = +(((ME && ME.settings) || {}).show_result_to_users) === 1;
+  return `<h3 class="mmh3">Result in Compare</h3><div class="mmset"><div class="mmsetrow"><span><b>Show the result to users</b> <span class="${on ? 'okm' : 'mis'}">${on ? 'SHOWN' : 'HIDDEN'}</span><br><span class="sub">${on ? 'Users see the result in Compare, as admins do.' : 'Users enter hotels (typed or pasted) and get the AI buttons (Claude, ChatGPT, Gemini, Duck.ai) with the prompt instead of the result. The database does not send them any result. Admins always see the result.'}</span></span>
+    <button class="sm${on ? ' ghost' : ''}" data-visw="${on ? 0 : 1}">${on ? 'Hide from users' : 'Show to users'}</button></div></div>`;
+}
+function mmVisWire(box, reload) {
+  box.querySelectorAll('[data-visw]').forEach(b => b.onclick = async e => { e.preventDefault();
+    try { await rpcSave('mapmate_admin_setting', { p_key: 'show_result_to_users', p_value: +b.dataset.visw }, +b.dataset.visw ? 'Users now see the result' : 'The result is now hidden from users'); } catch (er) { toast(er.message); return; } await loadMe().catch(() => {}); reload(); });
+}
 async function mmConnectorHtml() {
   let i; try { i = await rpc('mapmate_admin_connector_info'); } catch (e) { return `<div class="msg bad">${esc(e.message)}</div>`; }
   const a = i.active;

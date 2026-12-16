@@ -330,3 +330,5 @@
 .mmccsteps{margin:10px 0 4px}.mmccsteps ol{margin:6px 0 6px 18px;padding:0}.mmccsteps li{margin:3px 0}
 .okm{color:var(--ok,#12b76a);font-weight:600}.mis{color:var(--err,#d92d20);font-weight:600}
 .mmnewver{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:#1e1b4b;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}.mmnewver .sub{color:#c7d2fe}
+.mmfc{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#e4e7ec);border-radius:8px}.mmfc.strong{border-color:#d92d20;background:#fef3f2}
+.mmfct{border-collapse:collapse;margin-top:4px;font-size:13px}.mmfct td{padding:3px 10px 3px 0;vertical-align:top}.mmfct td:first-child{font-weight:600;white-space:nowrap}
