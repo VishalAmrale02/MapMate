@@ -13,8 +13,8 @@ const T = n => n;   // the audit tables MapMate reads (rules and learning) are t
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MIME = { '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
-// MapMate shows only Same / Different / Need Manual Check (the audit's Rejected tab says Error = the same hotel, Not an Error = different hotels)
-const L = v => ({ Error: 'Same', 'Not an Error': 'Different', 'Needs Manual Check': 'Need Manual Check' })[v] || v;
+// MapMate answers only Same or Different (the audit's Rejected tab says Error = the same hotel, Not an Error = different hotels)
+const L = v => ({ Error: 'Same', 'Not an Error': 'Different', 'Needs Manual Check': 'Not decided by the audit', 'Need Manual Check': 'Not decided by the audit' })[v] || v;
 let MODE = 'dup';
 try { MODE = localStorage.getItem('mapmateMode') === 'rej' ? 'rej' : 'dup'; } catch (e) {}
 let ME = null;   // {email, name, role, used_today, daily_limit, settings, unseen}
