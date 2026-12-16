@@ -577,7 +577,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${mmAkaHtml(R, p, d)}
-      ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${extra.length ? `<div class="pline"><b>Proof links:</b> <button type="button" class="link mmfl" data-fold="proof" data-what=""></button><div data-foldbox="proof">${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div></div>` : ''}
       ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
       ${pasted}${layer}
       <details class="audmore"><summary>Show details</summary>
@@ -586,7 +586,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details>
-      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
+      ${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
   }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"

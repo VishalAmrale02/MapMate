@@ -1,0 +1,207 @@
+// ---------- Check with AI: one prompt per AI (web search first), a tip per button, and "Paste the AI's answer" ----------
+// The pasted answer is read in the prompt's fixed format. Every Booking.com / Expedia / Hotels.com link is checked with the audit's own
+// property-page rule (common.py listing_id: a real property page, not a search, city or list page) and the hotel name in the link must
+// match one of these hotels. Only links that pass are shown as Verified; MapMate cannot open the pages itself (the sites block it).
+const MM_AI_TIP = {
+  Claude: 'Turn on Web search first: the slider or + button under the message box.',
+  ChatGPT: 'Turn on Search first: the + button under the message box, then Web search.',
+  Gemini: 'Gemini searches Google by itself. If the answer has no links, ask it to search the web.',
+  'Duck.ai': 'Choose a model with web search and switch search on under the box, if shown.' };
+const MM_AI_FIRST = {
+  Claude: 'Turn on your Web search tool (the slider or + button under the message box) and use it for this answer.',
+  ChatGPT: 'Use Search (web browsing) for this answer. If Search is off, turn it on first (+ under the message box, then Web search).',
+  Gemini: 'Use Google Search to check the live web for this answer.',
+  'Duck.ai': 'Use web search for this answer.' };
+const mmAiFirst = ai => `FIRST: ${MM_AI_FIRST[ai] || 'Turn on or use your web search / browsing for this answer.'} If you cannot browse the web, reply only: "I cannot browse the web, so I cannot check this." Do not answer from memory.\n\n`;
+const MM_AIHS = {}; let MM_AIN = 0;   // hotels of each Check with AI bar, for its Paste button
+
+// the audit's listing_id (kit common.py), line for line
+function mmSiteOf(host) {
+  host = String(host || '').toLowerCase().split(':')[0];
+  if (/(^|\.)booking\.com$/.test(host)) return 'Booking.com';
+  if (/(^|\.)expedia\.[a-z.]+$/.test(host)) return 'Expedia';
+  if (/(^|\.)(hotels|hoteles|hoteis)\.com(\.[a-z]{2})?$/.test(host) || /(^|\.)hotels\.com\.au$/.test(host)) return 'Hotels.com';
+  return null;
+}
+function mmListingId(url) {
+  let u; try { u = new URL(String(url || '').trim()); } catch (e) { return [null, null]; }
+  if (!/^https?:$/.test(u.protocol) || !u.host) return [null, null];
+  const s = mmSiteOf(u.host), p = u.pathname; let m;
+  if (s === 'Booking.com') { m = p.match(/^\/hotel\/([a-z]{2})\/([^/?#]+?)(\.[a-z]{2}(-[a-z]{2,4})?)?\.html$/i); return [s, m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}` : null]; }
+  if (s === 'Expedia') { m = p.match(/\.h(\d+)\.Hotel-/i) || p.match(/^\/h(\d+)\.Hotel-/i); return [s, m ? 'h' + m[1] : null]; }
+  if (s === 'Hotels.com') { m = p.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/ho(\d+)(\/|$)/i); if (m) return [s, 'ho' + m[1]]; m = p.match(/^\/property\/(\d+)(\/|$)/i); return [s, m ? 'p' + m[1] : null]; }
+  return [null, null];
+}
+const MM_NAME_STOP = new Set('hotel hotels the by and inn resort apartments apartment suites suite spa a de la le hostel guest house villa b residence at of in information hotel-information html www com'.split(' '));
+const mmFoldW = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// which hotel the link's own words name: index, -1 (names another place), null (the link has no name in it)
+function mmSlugHotel(url, hs, prefer) {
+  let p = ''; try { p = decodeURIComponent(new URL(url).pathname); } catch (e) { return null; }
+  const w = new Set(mmFoldW(p).filter(t => !/^\d+$/.test(t) && !/^(ho|h|p)\d+$/.test(t) && !MM_NAME_STOP.has(t) && t.length >= 2));
+  if (!w.size) return null;
+  const score = hs.map(h => { const t = mmFoldW(h.HotelName).filter(x => x.length >= 3 && !MM_NAME_STOP.has(x) && !/^\d+$/.test(x)); return t.length ? t.filter(x => w.has(x)).length / t.length : 0; });
+  if (prefer != null && score[prefer] >= 0.5) return prefer;
+  const best = score.indexOf(Math.max(...score));
+  return score[best] >= 0.5 ? best : -1;
+}
+function mmLinkCheck(url, expect, hs, k) {
+  const [s, id] = mmListingId(url), r = { url, site: s || expect || cmpHost(url), id, ok: false, why: '', hotel: k };
+  if (!s) { r.why = 'not a Booking.com, Expedia or Hotels.com link'; return r; }
+  if (expect && s !== expect) { r.why = `a ${s} link on the ${expect} line`; return r; }
+  if (!id) { r.why = 'not a property page (a search, city or list page)'; return r; }
+  const h = mmSlugHotel(url, hs, k);
+  if (h == null) { r.why = 'property page, but the link does not show the hotel name (open it to check)'; return r; }
+  if (h < 0) { r.why = 'the hotel name in the link is not one of these hotels'; return r; }
+  r.ok = true; r.hotel = h; return r;
+}
+
+// read the fixed answer format (also with ChatGPT / Gemini markdown: bold, bullets, [text](link))
+function mmAiParse(text) {
+  let t = String(text || '').replace(/\r/g, '');
+  t = t.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, ' $2 ').replace(/\*\*|__|`/g, '').replace(/^[ \t]*[•·*]\s+/gm, '- ').replace(/^#+\s*/gm, '');
+  const urls = s => (String(s).match(/https?:\/\/[^\s<>"')\]]+/g) || []).map(u => u.replace(/[.,;:]+$/, ''));
+  const siteIn = s => /booking/i.test(s) ? 'Booking.com' : /expedia/i.test(s) ? 'Expedia' : /hotels\.com/i.test(s) ? 'Hotels.com' : '';
+  const P = { verdict: '', confidence: '', reason: '', hotels: [], doubleWeb: [], aka: [], possible: [], proof: [], manual: '', cannot: false };
+  P.cannot = /(cannot|can't|can not|unable to|not able to) (browse|access the (web|internet)|search the web|open (web )?pages)|no (web|internet|browsing) access|do not have (web|internet|browsing)/i.test(t);
+  const item = (arr, s) => { s = s.replace(/^[-–]\s*/, '').trim(); if (!s || /^(none|not found|n\/a|-)\.?$/i.test(s)) return;
+    const us = urls(s), name = s.replace(/https?:\/\/\S+/g, ' ').split(/\s+[-–—]\s+|\s*\(/)[0].replace(/[:\s]+$/, '').trim();
+    arr.push({ text: s, name, urls: us, what: s.replace(/https?:\/\/\S+/g, ' ').replace(name, '').replace(/^[\s\-–—:,]+|[\s,]+$/g, '').replace(/\s+/g, ' ') }); };
+  let sec = '', cur = null;
+  for (const raw of t.split('\n')) {
+    const l = raw.trim(); if (!l) continue; let m;
+    if ((m = l.match(/^verdict\s*[:\-–]\s*(.*)$/i))) { P.verdict = /\bdifferent\b/i.test(m[1]) ? 'Different' : /\bsame\b/i.test(m[1]) ? 'Same' : ''; sec = ''; continue; }
+    if ((m = l.match(/^confidence\s*[:\-–]\s*(.*)$/i))) { const c = (m[1].match(/high|medium|low/i) || [''])[0]; P.confidence = c ? c[0].toUpperCase() + c.slice(1).toLowerCase() : ''; continue; }
+    if ((m = l.match(/^reason\s*[:\-–]\s*(.*)$/i))) { P.reason = m[1].trim(); sec = ''; continue; }
+    if ((m = l.match(/^hotel\s*(\d)\b\s*(?:[-–—:]\s*(.*))?$/i))) { cur = { n: +m[1], name: (m[2] || '').trim(), sites: {} }; P.hotels.push(cur); sec = 'hotel'; continue; }
+    if ((m = l.match(/^double web\s*[:\-–]\s*(.*)$/i))) { sec = 'dw'; if (!/^none\b/i.test(m[1].trim()) && urls(m[1]).length) P.doubleWeb.push({ site: siteIn(m[1]), urls: urls(m[1]), text: m[1] }); continue; }
+    if ((m = l.match(/^also known as\s*[:\-–]\s*(.*)$/i))) { sec = 'aka'; P.akaSeen = true; item(P.aka, m[1]); continue; }
+    if ((m = l.match(/^possible,?\s*not confirmed\s*[:\-–]\s*(.*)$/i))) { sec = 'pos'; item(P.possible, m[1]); continue; }
+    if ((m = l.match(/^proof links?\s*[:\-–]\s*(.*)$/i))) { sec = 'proof'; item(P.proof, m[1]); continue; }
+    if ((m = l.match(/^manual check recommended\s*[:\-–]\s*(.*)$/i))) { P.manual = m[1].trim(); continue; }
+    if (sec === 'hotel' && (m = l.match(/^-?\s*(booking(?:\.com)?|expedia|hotels\.com)\s*[:\-–]\s*(.*)$/i))) {
+      const s = siteIn(m[1]); cur.sites[s] = { text: m[2], urls: urls(m[2]), notFound: /not found/i.test(m[2]) && !urls(m[2]).length, dw: /double web/i.test(m[2]) }; continue; }
+    if (sec === 'aka') item(P.aka, l); else if (sec === 'pos') item(P.possible, l); else if (sec === 'proof') item(P.proof, l);
+    else if (sec === 'dw' && urls(l).length) P.doubleWeb.push({ site: siteIn(l), urls: urls(l), text: l });
+  }
+  return P;
+}
+
+// MapMate's check of the parsed answer -> one row in the audit's own result format (only verified links are put in it)
+function mmAiCheck(P, hs) {
+  const ok = [], bad = [], seen = new Set();
+  const forH = {};   // url -> the hotels the AI gave it for
+  const add = (c, ctx, k) => { if (k != null) (forH[c.url] = forH[c.url] || new Set()).add(k); if (seen.has(c.url)) return; seen.add(c.url); (c.ok ? ok : bad).push({ ...c, ctx }); };
+  P.hotels.forEach(h => Object.entries(h.sites).forEach(([s, x]) => x.urls.forEach(u => add(mmLinkCheck(u, s, hs, h.n - 1), `Hotel ${h.n}, ${s}`, h.n - 1))));
+  P.doubleWeb.forEach(x => x.urls.forEach(u => add(mmLinkCheck(u, x.site || null, hs, null), 'Double web')));
+  const akaOk = [], other = [];
+  [['aka', P.aka], ['possible', P.possible], ['proof', P.proof]].forEach(([kind, arr]) => arr.forEach(x => x.urls.forEach(u => {
+    const [s] = mmListingId(u), c = s ? mmLinkCheck(u, null, hs, null) : { url: u, site: cmpHost(u), ok: false, why: 'MapMate cannot open this page to check it' };
+    if (seen.has(u)) return; seen.add(u);
+    if (c.ok && kind === 'aka') akaOk.push({ url: u, site: c.site, whatItShows: `Also known as ${x.name}${x.what ? ' - ' + x.what : ''} (from the AI; property page checked)` });
+    else if (c.ok) ok.push({ ...c, ctx: kind === 'proof' ? 'Proof link' : 'Possible name' });
+    else other.push({ ...c, ctx: kind === 'aka' ? `Also known as: ${x.name}` : kind === 'possible' ? `Possible name: ${x.name}` : `Proof: ${x.what || x.name}` });
+  })));
+  const listings = ok.filter(c => MM_SITES3.includes(c.site) && c.id).map(c => ({ site: c.site, url: c.url, id: c.id, name: `${cmpHost(c.url)}`, address: `Verified · ${forH[c.url] && forH[c.url].size > 1 ? 'given for both hotels' : 'hotel ' + (c.hotel + 1)}`, forMaster: '' }));
+  const uniq = [], ids = new Set(); listings.forEach(l => { const k = l.site + l.id; if (!ids.has(k)) { ids.add(k); uniq.push(l); } });
+  const dwAll = MM_SITES3.map(s => { const ls = uniq.filter(l => l.site === s); return ls.length >= 2 ? { site: s, count: ls.length, kind: 'separate listings, verified by MapMate', listings: ls } : null; }).filter(Boolean);
+  const both = ok.some(c => c.id && MM_SITES3.includes(c.site) && ((forH[c.url] && forH[c.url].has(0) && forH[c.url].has(1)) || [0, 1].every(k => mmSlugHotel(c.url, [hs[k]], 0) === 0)));
+  let v = P.verdict, manual = '';
+  if (dwAll.length && v !== 'Different') { manual = `the AI said ${v || 'nothing'}, but ${dwAll[0].site} has ${dwAll[0].count} separate listings`; v = 'Different'; }
+  if (!v) { v = both || akaOk.length ? 'Same' : 'Different'; manual = manual || 'the AI answer has no clear verdict'; }
+  if (!manual && P.cannot) manual = 'the AI could not browse the web';
+  if (!manual && P.manual) manual = P.manual;
+  if (!manual && P.confidence === 'Low') manual = P.reason || 'the AI was not sure';
+  const wrong = bad.find(c => /not one of these hotels/.test(c.why));
+  if (!manual && wrong) manual = `the AI gave a ${wrong.site} link for another hotel`;
+  if (!manual && P.doubleWeb.length && !dwAll.length) manual = "the AI's double web links could not be verified";
+  if (!manual && !ok.length && !akaOk.length) manual = bad.length + other.length ? "none of the AI's links could be verified" : 'the AI gave no links';
+  if (!manual && v === 'Same' && !both && !akaOk.length && !(P.reason && /identical|same name and address|exactly the same/i.test(P.reason))) manual = 'no verified link shows they are one property';
+  const siteStatus = {}; MM_SITES3.forEach(s => { siteStatus[s] = uniq.some(l => l.site === s) ? 'found' : P.hotels.every(h => !h.sites[s] || h.sites[s].notFound) ? 'not found (AI)' : 'link not verified'; });
+  const data = { reasonShort: P.reason || '(the AI gave no reason)', confidence: manual ? 'Low' : (P.confidence || 'Medium'), manualReason: manual, listings: uniq, siteStatus,
+    doubleWeb: dwAll[0] || null, doubleWebAll: dwAll, aka: akaOk, links: ok.filter(c => !MM_SITES3.includes(c.site)).map(c => ({ url: c.url, site: c.site, whatItShows: c.ctx })), scenario: 'From AI (checked by MapMate)',
+    searches: P.akaSeen ? ['also known as (searched by the AI)'] : [] };
+  return { row: { verdict: v, data }, ok, bad: bad.concat(other), v, manual, conf: data.confidence };
+}
+
+const mmAuditLine = (ai, au) => !au || !au.verdict ? 'No MapMate full audit result for this pair yet, so there is nothing to compare with.'
+  : ai === au.verdict ? `The AI and the audit agree: ${ai}.` : `AI says ${ai}, audit says ${au.verdict} - check the proof links.`;
+function mmAiResultHtml(hs, P, C, au, aiName, savedAt) {
+  const R = { hs, pairs: [{ i: 0, j: 1 }] }, lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const vOk = C.ok.filter(c => c.site), card = cmpAudHtml(R, [C.row], { title: 'From AI (checked by MapMate)', sub: `${aiName ? aiName + ' answer' : 'AI answer'}${savedAt ? ' · saved ' + fmtDT(savedAt) : ''} · links checked with the audit's property-page rule`, saved: true, noFix: true, noAi: true, only: 0 });
+  const cmp = `<div class="pline mmaicmp ${au && au.verdict && au.verdict !== C.v ? 'mis' : ''}"><b>${esc(mmAuditLine(C.v, au))}</b>${au && au.at ? ` <span class="sub">(audit of ${esc(fmtDT(au.at))})</span>` : ''}</div>`;
+  const links = `<div class="pline"><b>Every link in the AI's answer</b> <span class="sub">(Verified = a real ${MM_SITES3.join(' / ')} property page whose name matches the hotel; MapMate cannot open the pages, so open them to confirm)</span><br>${
+    vOk.map(c => `<span class="okm">Verified</span> ${lk(c.url, `${c.site}${c.id ? ' ' + c.id : ''}`)} <span class="sub">${esc(c.ctx)} · hotel ${c.hotel + 1}</span>`).concat(
+    C.bad.map(c => `<span class="mis">Not verified</span> ${lk(c.url, c.site || cmpHost(c.url))} <span class="sub">${esc(c.ctx)} · ${esc(c.why)}</span>`)).join('<br>') || '<span class="sub">The answer has no links.</span>'}</div>`;
+  const warn = P.cannot ? '<div class="mmmanual">The AI said it cannot browse the web. Turn on its web search and ask again.</div>' : '';
+  return `<div class="mmaires"><div class="mmph"><b>AI answer, checked by MapMate</b> <button type="button" class="link mmfl" data-fold="aires" data-what="result"></button></div><div data-foldbox="aires">${cmp}${warn}${card}${links}</div></div>`;
+}
+
+async function mmAiPaste(hs, mode, saved) {
+  hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return;
+  const key = cmpPKey(hs[0], hs[1]);
+  await modal({ title: saved ? 'Saved AI answer' : "Paste the AI's answer", body: `<div class="mmaipaste">
+      <div class="sub">${hs.map((h, k) => `${k + 1}. ${esc(h.HotelName)} <span class="sub">${esc(h.CityName || '')}</span>`).join('<br>')}</div>
+      ${saved ? '' : `<div class="mmph"><b>Paste box</b> <button type="button" class="link mmfl" data-fold="aipaste" data-what=""></button></div><div data-foldbox="aipaste"><label class="f">Which AI <select id="mmaiwho"><option>ChatGPT</option><option>Gemini</option><option>Claude</option><option>Duck.ai</option><option>Other</option></select></label>
+      <label class="f">The AI's whole answer <textarea id="mmaitext" rows="9" placeholder="Copy the AI's whole answer (Verdict, Confidence, Reason, the links...) and paste it here."></textarea></label>
+      <div><button type="button" id="mmaigo">Check the answer</button> <span class="sub">Saved in your History. Does not count in the daily full-audit limit.</span></div></div>`}
+      <div id="mmaiout"></div><div class="msg bad merr"></div></div>`,
+    buttons: [{ label: 'Close', cls: 'ghost', value: null }],
+    onOpen: root => {
+      root.querySelector('.modal').classList.add('wide');
+      const out = root.querySelector('#mmaiout'); mmFoldApply();
+      const show = async (text, who, at, auSaved) => {
+        const P = mmAiParse(text), C = mmAiCheck(P, hs);
+        let au = auSaved || null;
+        const live = CMP_AUD.R && CMP_AUD.rows.length && CMP_AUD.R.pairs.findIndex(p => cmpPKey(CMP_AUD.R.hs[p.i], CMP_AUD.R.hs[p.j]) === key);
+        if (!au && live != null && live >= 0 && CMP_AUD.rows[live]) au = { verdict: mmLean(CMP_AUD.rows[live], CMP_AUD.R, CMP_AUD.R.pairs[live]).v };
+        if (!au) au = await rpc('mapmate_ai_audit_for', { p_key: key }).catch(() => null);
+        out.innerHTML = mmAiResultHtml(hs, P, C, au, who, at); mmFoldApply();
+        out.querySelectorAll('[data-audcp]').forEach(b => b.onclick = () => mmCopy(b.dataset.audcp).then(() => toast('Copied')));
+        return { P, C, au };
+      };
+      if (saved) { show(saved.answer, saved.ai, saved.created_at, saved.audit_verdict ? { verdict: saved.audit_verdict } : null); return; }
+      root.querySelector('#mmaigo').onclick = async () => {
+        const text = root.querySelector('#mmaitext').value, who = root.querySelector('#mmaiwho').value;
+        if (text.trim().length < 20) { root.querySelector('.merr').textContent = "Paste the AI's whole answer first."; return; }
+        root.querySelector('.merr').textContent = '';
+        const { P, C, au } = await show(text, who);
+        try {
+          await rpc('mapmate_ai_save', { p_pair_key: key, p_names: hs.map(h => h.HotelName), p_ai: who, p_verdict: C.v, p_confidence: C.conf, p_manual: C.manual || null, p_answer: text.slice(0, 20000),
+            p_parsed: { verdict: P.verdict, confidence: P.confidence, verified: C.ok.length, notVerified: C.bad.length, mode: mode || MODE, hotels: hs.map(h => ({ HotelName: h.HotelName, CityName: h.CityName || '' })) } });
+          toast('Checked and saved in your History'); mmAiSavedBar();
+        } catch (e) { toast('Checked, but not saved: ' + e.message); }
+      };
+    } });
+}
+// saved AI answers for the hotels on the Compare page (everyone's), shown under the Check with AI bar
+async function mmAiSavedBar() {
+  const b = $('mmaisaved'); if (!b) return;
+  const hs = CMP.hotels.map(mmHotel).filter(Boolean); if (hs.length < 2) { b.innerHTML = ''; return; }
+  const key = cmpPKey(hs[0], hs[1]);
+  let rows = []; try { rows = await rpc('mapmate_ai_list', { p_keys: [key] }); } catch (e) { b.innerHTML = ''; return; }
+  MM_AISAVED = rows || [];
+  b.innerHTML = MM_AISAVED.length ? `<div class="mmaisv"><b>Saved AI answers for this pair:</b> ${MM_AISAVED.slice(0, 5).map((r, n) => `<button type="button" class="link" data-mmaisv="${n}">${esc(r.ai || 'AI')} · ${esc(r.verdict || '?')} · ${esc(r.name || r.email)} · ${esc(fmtDT(r.created_at))}</button>`).join(' ')}</div>` : '';
+  b.querySelectorAll('[data-mmaisv]').forEach(x => x.onclick = () => mmAiPaste(hs, MODE, MM_AISAVED[+x.dataset.mmaisv]));
+}
+let MM_AISAVED = [];
+// History: the saved AI answers (mine; everyone's on All history). Hide only hides an entry from my own view.
+async function mmAiHistHtml(all, hidden, q) {
+  let rows = []; try { rows = await rpc('mapmate_ai_list', { p_all: !!all, p_hidden: !!hidden }); } catch (e) { return ''; }
+  const f = String(q || '').toLowerCase(); if (f) rows = rows.filter(r => [...(r.names || []), r.name, r.email, r.ai].join(' ').toLowerCase().includes(f));
+  if (!rows.length) return '';
+  MM_AIHIST = rows;
+  const mine = r => ME && r.email === ME.email;
+  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer"; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
+    <div data-foldbox="aihist${all ? 'all' : ''}"><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>AI</th><th>Result</th><th>Audit</th><th></th></tr></thead><tbody>${rows.map((r, n) => `<tr class="${r.hidden ? 'mmhid' : ''}">
+    <td>${esc(fmtDT(r.created_at))}${r.hidden ? '<br><span class="sub">hidden</span>' : ''}</td>${all ? `<td>${esc(r.name || r.email)}</td>` : ''}<td>${(r.names || []).map((h, k) => `${k + 1}. ${esc(h)}`).join('<br>')}</td><td>${esc(r.ai || '')}</td>
+    <td>${mmVerdChips([{ verdict: r.verdict }])}${r.manual ? '<br><span class="mis">Manual check recommended</span>' : ''}</td><td>${r.audit_verdict ? mmVerdChips([{ verdict: r.audit_verdict }]) + (r.audit_verdict !== r.verdict ? '<br><span class="mis">differs</span>' : '') : '<span class="sub">none yet</span>'}</td>
+    <td class="mmact"><button class="sm" data-aih="${n}">Open</button>${mine(r) ? `<button class="sm ghost" data-aihh="${n}">${r.hidden ? 'Unhide' : 'Hide'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+}
+let MM_AIHIST = [];
+function mmAiHistWire(box, reload) {
+  box.querySelectorAll('[data-aih]').forEach(b => b.onclick = () => { const r = MM_AIHIST[+b.dataset.aih]; if (!r) return;
+    const hs = ((r.parsed || {}).hotels || []).length ? r.parsed.hotels : (r.names || []).map(n => ({ HotelName: n, CityName: '' }));
+    mmAiPaste(hs, (r.parsed || {}).mode, r); });
+  box.querySelectorAll('[data-aihh]').forEach(b => b.onclick = async () => { const r = MM_AIHIST[+b.dataset.aihh]; if (!r) return;
+    try { await rpcSave('mapmate_ai_hide', { p_id: r.id, p_hidden: !r.hidden }, r.hidden ? 'Shown again' : 'Hidden from your view (not deleted)'); } catch (e) { return; } reload && reload(); });
+}

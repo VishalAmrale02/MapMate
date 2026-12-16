@@ -469,93 +469,93 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   body:not([data-page="compare"]) main > [data-page="compare"] { display: none !important; }
   body[data-page="compare"] .hero .steps, body[data-page="compare"] #heroText, body[data-page="compare"] #heroTitle { display: none; }
   body[data-page="compare"] .hero { padding-bottom: 80px !important; }
-  #cmp { padding: 18px 20px; } @media (max-width: 640px) { #cmp { padding: 14px 12px; } }
+  :is(#cmp, .mmaires) { padding: 18px 20px; } @media (max-width: 640px) { :is(#cmp, .mmaires) { padding: 14px 12px; } }
   .demotag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #fef0c7; color: #93370d; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
-  #cmp .cmphead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-  #cmp .cmphead h2 { margin: 0; }
-  #cmp .nosave { display: inline-block; padding: 2px 8px; border-radius: 7px; background: var(--neutral-bg, #f1f5f9); color: var(--ink-2); font-size: 12px; font-weight: 600; border: 1px dashed var(--line); }
-  #cmp .hrow { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
-  #cmp .hrow .hn { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #eef4ff; color: #3538cd; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; margin-top: 7px; }
-  #cmp .hrow .hin { flex: 1 1 auto; min-width: 0; }
-  #cmp .hrow input { width: 100%; box-sizing: border-box; }
-  #cmp .hrow .parsed { font-size: 11.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
-  #cmp .hrow .parsed b { color: var(--ink-2); font-weight: 600; }
-  #cmp .cmpbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
-  #cmp .engine { font-size: 12px; color: var(--muted); }
-  #cmp .webprog { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; margin: 8px 0; }
-  #cmp .webprog .bar { flex: 1 1 160px; height: 6px; border-radius: 4px; background: var(--line-2); overflow: hidden; min-width: 120px; }
-  #cmp .webprog .bar i { display: block; height: 100%; background: #2563eb; width: 0; transition: width .3s; }
-  #cmp .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; background: var(--card); }
-  #cmp .ptitle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 600; }
-  #cmp .verd { display: inline-block; padding: 3px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
-  #cmp .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
-  #cmp .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
-  #cmp .v-unsure { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
-  #cmp .why { margin: 6px 0 8px; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #cmp .kp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  #cmp .kp th, #cmp .kp td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line-2); vertical-align: top; overflow-wrap: anywhere; }
-  #cmp .kp th { width: 120px; color: var(--muted); font-weight: 600; }
-  #cmp .src { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 5px; margin-right: 4px; vertical-align: 1px; }
-  #cmp .src-r { background: #eef4ff; color: #3538cd; } #cmp .src-w { background: #ecfdf3; color: #067647; }
-  html[data-theme="dark"] #cmp .src-r { background: #1e2a4a; color: #a9c2ff; } html[data-theme="dark"] #cmp .src-w { background: #0d2f22; color: #75e0a7; }
-  #cmp .hcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
-  #cmp .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  #cmp .conf { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); }
-  #cmp .conf-high { background: #eef4ff; color: #3538cd; border-color: #c7d7fe; } #cmp .conf-medium { background: var(--line-2); color: var(--ink-2); } #cmp .conf-low { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
-  #cmp .lowhint { font-size: 12px; color: var(--warn); font-weight: 600; margin: -4px 0 6px; }
-  #cmp .mis { color: var(--err); font-weight: 600; } #cmp .okm { color: var(--ok); font-weight: 600; }
-  #cmp .src-l { background: #fef0c7; color: #93370d; } html[data-theme="dark"] #cmp .src-l { background: #352409; color: #fdc96b; }
-  #cmp .legend { font-size: 12px; color: var(--muted); margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  #cmp .dtog, #cmp .lktog { font-size: 12.5px; padding: 2px 0; }
-  #cmp .lkbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0 4px; padding: 8px; border: 1px dashed var(--line); border-radius: 10px; }
-  #cmp .lkin { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } #cmp .lkin span { font-weight: 600; color: var(--ink-2); }
-  #cmp .lkin input { width: 100%; box-sizing: border-box; height: 32px; font-size: 12.5px; } #cmp .lkid { color: var(--muted); overflow-wrap: anywhere; }
-  #cmp .notfound { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
-  #cmp .cmptabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 2px; }
-  #cmp .cmptabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
-  #cmp .cmptabs button[aria-pressed="true"] { background: #2563eb; color: #fff; }
-  #cmp .cmpmap { height: 380px; border-radius: 12px; border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
-  @media (max-width: 640px) { #cmp .lkbox { grid-template-columns: 1fr; } #cmp .cmpmap { height: 300px; } }
-  #cmp .amber { margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); font-size: 12.5px; font-weight: 600; }
-  #cmp .aview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
-  #cmp .acol { border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-content: flex-start; }
-  #cmp .acol > .sub { flex: 0 0 100%; }
-  #cmp .ap { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); overflow-wrap: anywhere; }
-  #cmp .ap.m { background: var(--ok-bg); color: var(--ok); } #cmp .ap.x { background: var(--err-bg); color: var(--err); } #cmp .ap.none { color: var(--muted); }
-  #cmp .pline { font-size: 12.5px; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  #cmp .sitech { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 8px; border-radius: 7px; font-size: 12px; border: 1px solid; }
-  #cmp .sitech a { display: inline-block; padding: 0 6px; border-radius: 5px; color: inherit; font-weight: 700; text-decoration: none; background: rgba(255,255,255,.6); }
-  #cmp .sitech.bad { background: var(--err-bg); color: var(--err); border-color: var(--err-line); } #cmp .sitech.good { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
-  #cmp .akaline { margin-top: 4px; } #cmp .akaline .chips { margin-top: 4px; }
-  #cmp .usereason { margin: 10px 0; display: grid; gap: 4px; } #cmp .usereason textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); } #cmp .usereason button { justify-self: start; }
-  @media (max-width: 640px) { #cmp .aview { grid-template-columns: 1fr; } }
-  #cmp .ap.note { background: transparent; color: var(--muted); font-style: italic; padding-left: 0; flex: 0 0 100%; }
-  #cmp .src-c, .fixlist .src-c { background: #f4ebff; color: #6941c6; } html[data-theme="dark"] #cmp .src-c { background: #2a1d4a; color: #d6bbfb; }
-  #cmp .dwcol .dwv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
-  #cmp .fblist { margin: 6px 0; padding-left: 18px; font-size: 12.5px; } #cmp .fblist li { margin: 4px 0; } #cmp .fblist .sm { height: 24px; padding: 0 8px; font-size: 11.5px; margin-left: 4px; }
+  :is(#cmp, .mmaires) .cmphead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  :is(#cmp, .mmaires) .cmphead h2 { margin: 0; }
+  :is(#cmp, .mmaires) .nosave { display: inline-block; padding: 2px 8px; border-radius: 7px; background: var(--neutral-bg, #f1f5f9); color: var(--ink-2); font-size: 12px; font-weight: 600; border: 1px dashed var(--line); }
+  :is(#cmp, .mmaires) .hrow { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+  :is(#cmp, .mmaires) .hrow .hn { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #eef4ff; color: #3538cd; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; margin-top: 7px; }
+  :is(#cmp, .mmaires) .hrow .hin { flex: 1 1 auto; min-width: 0; }
+  :is(#cmp, .mmaires) .hrow input { width: 100%; box-sizing: border-box; }
+  :is(#cmp, .mmaires) .hrow .parsed { font-size: 11.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+  :is(#cmp, .mmaires) .hrow .parsed b { color: var(--ink-2); font-weight: 600; }
+  :is(#cmp, .mmaires) .cmpbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  :is(#cmp, .mmaires) .engine { font-size: 12px; color: var(--muted); }
+  :is(#cmp, .mmaires) .webprog { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; margin: 8px 0; }
+  :is(#cmp, .mmaires) .webprog .bar { flex: 1 1 160px; height: 6px; border-radius: 4px; background: var(--line-2); overflow: hidden; min-width: 120px; }
+  :is(#cmp, .mmaires) .webprog .bar i { display: block; height: 100%; background: #2563eb; width: 0; transition: width .3s; }
+  :is(#cmp, .mmaires) .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; background: var(--card); }
+  :is(#cmp, .mmaires) .ptitle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 600; }
+  :is(#cmp, .mmaires) .verd { display: inline-block; padding: 3px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
+  :is(#cmp, .mmaires) .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  :is(#cmp, .mmaires) .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
+  :is(#cmp, .mmaires) .v-unsure { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
+  :is(#cmp, .mmaires) .why { margin: 6px 0 8px; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  :is(#cmp, .mmaires) .kp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  :is(#cmp, .mmaires) .kp th, :is(#cmp, .mmaires) .kp td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line-2); vertical-align: top; overflow-wrap: anywhere; }
+  :is(#cmp, .mmaires) .kp th { width: 120px; color: var(--muted); font-weight: 600; }
+  :is(#cmp, .mmaires) .src { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 5px; margin-right: 4px; vertical-align: 1px; }
+  :is(#cmp, .mmaires) .src-r { background: #eef4ff; color: #3538cd; } :is(#cmp, .mmaires) .src-w { background: #ecfdf3; color: #067647; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .src-r { background: #1e2a4a; color: #a9c2ff; } html[data-theme="dark"] :is(#cmp, .mmaires) .src-w { background: #0d2f22; color: #75e0a7; }
+  :is(#cmp, .mmaires) .hcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+  :is(#cmp, .mmaires) .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  :is(#cmp, .mmaires) .conf { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); }
+  :is(#cmp, .mmaires) .conf-high { background: #eef4ff; color: #3538cd; border-color: #c7d7fe; } :is(#cmp, .mmaires) .conf-medium { background: var(--line-2); color: var(--ink-2); } :is(#cmp, .mmaires) .conf-low { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  :is(#cmp, .mmaires) .lowhint { font-size: 12px; color: var(--warn); font-weight: 600; margin: -4px 0 6px; }
+  :is(#cmp, .mmaires) .mis { color: var(--err); font-weight: 600; } :is(#cmp, .mmaires) .okm { color: var(--ok); font-weight: 600; }
+  :is(#cmp, .mmaires) .src-l { background: #fef0c7; color: #93370d; } html[data-theme="dark"] :is(#cmp, .mmaires) .src-l { background: #352409; color: #fdc96b; }
+  :is(#cmp, .mmaires) .legend { font-size: 12px; color: var(--muted); margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  :is(#cmp, .mmaires) .dtog, :is(#cmp, .mmaires) .lktog { font-size: 12.5px; padding: 2px 0; }
+  :is(#cmp, .mmaires) .lkbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0 4px; padding: 8px; border: 1px dashed var(--line); border-radius: 10px; }
+  :is(#cmp, .mmaires) .lkin { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } :is(#cmp, .mmaires) .lkin span { font-weight: 600; color: var(--ink-2); }
+  :is(#cmp, .mmaires) .lkin input { width: 100%; box-sizing: border-box; height: 32px; font-size: 12.5px; } :is(#cmp, .mmaires) .lkid { color: var(--muted); overflow-wrap: anywhere; }
+  :is(#cmp, .mmaires) .notfound { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
+  :is(#cmp, .mmaires) .cmptabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 2px; }
+  :is(#cmp, .mmaires) .cmptabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
+  :is(#cmp, .mmaires) .cmptabs button[aria-pressed="true"] { background: #2563eb; color: #fff; }
+  :is(#cmp, .mmaires) .cmpmap { height: 380px; border-radius: 12px; border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
+  @media (max-width: 640px) { :is(#cmp, .mmaires) .lkbox { grid-template-columns: 1fr; } :is(#cmp, .mmaires) .cmpmap { height: 300px; } }
+  :is(#cmp, .mmaires) .amber { margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); font-size: 12.5px; font-weight: 600; }
+  :is(#cmp, .mmaires) .aview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+  :is(#cmp, .mmaires) .acol { border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-content: flex-start; }
+  :is(#cmp, .mmaires) .acol > .sub { flex: 0 0 100%; }
+  :is(#cmp, .mmaires) .ap { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); overflow-wrap: anywhere; }
+  :is(#cmp, .mmaires) .ap.m { background: var(--ok-bg); color: var(--ok); } :is(#cmp, .mmaires) .ap.x { background: var(--err-bg); color: var(--err); } :is(#cmp, .mmaires) .ap.none { color: var(--muted); }
+  :is(#cmp, .mmaires) .pline { font-size: 12.5px; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  :is(#cmp, .mmaires) .sitech { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 8px; border-radius: 7px; font-size: 12px; border: 1px solid; }
+  :is(#cmp, .mmaires) .sitech a { display: inline-block; padding: 0 6px; border-radius: 5px; color: inherit; font-weight: 700; text-decoration: none; background: rgba(255,255,255,.6); }
+  :is(#cmp, .mmaires) .sitech.bad { background: var(--err-bg); color: var(--err); border-color: var(--err-line); } :is(#cmp, .mmaires) .sitech.good { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+  :is(#cmp, .mmaires) .akaline { margin-top: 4px; } :is(#cmp, .mmaires) .akaline .chips { margin-top: 4px; }
+  :is(#cmp, .mmaires) .usereason { margin: 10px 0; display: grid; gap: 4px; } :is(#cmp, .mmaires) .usereason textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); } :is(#cmp, .mmaires) .usereason button { justify-self: start; }
+  @media (max-width: 640px) { :is(#cmp, .mmaires) .aview { grid-template-columns: 1fr; } }
+  :is(#cmp, .mmaires) .ap.note { background: transparent; color: var(--muted); font-style: italic; padding-left: 0; flex: 0 0 100%; }
+  :is(#cmp, .mmaires) .src-c, .fixlist .src-c { background: #f4ebff; color: #6941c6; } html[data-theme="dark"] :is(#cmp, .mmaires) .src-c { background: #2a1d4a; color: #d6bbfb; }
+  :is(#cmp, .mmaires) .dwcol .dwv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
+  :is(#cmp, .mmaires) .fblist { margin: 6px 0; padding-left: 18px; font-size: 12.5px; } :is(#cmp, .mmaires) .fblist li { margin: 4px 0; } :is(#cmp, .mmaires) .fblist .sm { height: 24px; padding: 0 8px; font-size: 11.5px; margin-left: 4px; }
   .fixform .fixh { font-weight: 700; margin: 10px 0 4px; font-size: 13px; } .fixform .fixrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 3px 0; font-size: 13px; }
   .fixform .fixrow input[type=text], .fixform .fixrow input[type=url] { flex: 1 1 180px; min-width: 0; } .fixform select { max-width: 100%; min-width: 0; } .fixform .fixrow > select { flex: 1 1 200px; } .fixform .fixcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fixform .fixset { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-width: 0; } .fixform .fixset legend { font-weight: 700; padding: 0 4px; }
   .fixlist { margin: 8px 0; padding-left: 18px; } @media (max-width: 700px) { .fixform .fixcols { grid-template-columns: 1fr; } }
-  #cmp .otatab { margin: 4px 0 6px; } #cmp .otatabh { border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--line-2); padding: 3px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--ink-2); }
-  #cmp .otatabh[aria-expanded="false"] { border-bottom: 1px solid var(--line); border-radius: 8px; }
-  #cmp .otapanel { border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  #cmp .otapanel > div { flex: 0 0 100%; } #cmp .lkchip.otadbl { border-color: var(--err-line); color: var(--err); background: var(--err-bg); }
-  #cmp .audcard { border: 2px solid var(--brand, #2563eb); border-radius: 12px; padding: 8px 12px; margin: 8px 0; } #cmp .audh { font-size: 15px; }
-  #cmp .audprog { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } #cmp .audpair { border-color: var(--brand, #2563eb); }
-  #cmp .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--brand, #2563eb); border-radius: 50%; display: inline-block; animation: cmpspin .8s linear infinite; }
-  @keyframes cmpspin { to { transform: rotate(360deg); } } #cmp .fblayer { background: #f4ebff; border-radius: 8px; padding: 4px 8px; } html[data-theme="dark"] #cmp .fblayer { background: #2a1d4a; }
-  #cmp .qlook { border: 1px dashed var(--line); border-radius: 12px; padding: 6px 10px; margin: 10px 0; } #cmp details.qlook > summary { cursor: pointer; font-weight: 700; } #cmp .qlh { margin: 2px 0 4px; }
-  #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
-  #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
-  #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
-  #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
-  #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
-  #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
-  #cmp .audpair .kp th.lfh { font-weight: 700; color: var(--ink, #101828); text-transform: none; font-size: 13.5px; letter-spacing: 0; } #cmp .audrun { margin-left: auto; font-variant-numeric: tabular-nums; }
-  #cmp details.audmore { margin-top: 6px; } #cmp details.audmore > summary { cursor: pointer; color: #1d4ed8; font-size: 13px; } #cmp .xlist { margin: 4px 0 6px; padding-left: 18px; font-size: 13px; } #cmp .xlist li { margin: 3px 0; }
-  #cmp .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
-  @media (max-width: 640px) { #cmp .kp th { width: 92px; } #cmp .cmpbar .btn { flex: 1 1 auto; } }
+  :is(#cmp, .mmaires) .otatab { margin: 4px 0 6px; } :is(#cmp, .mmaires) .otatabh { border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--line-2); padding: 3px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--ink-2); }
+  :is(#cmp, .mmaires) .otatabh[aria-expanded="false"] { border-bottom: 1px solid var(--line); border-radius: 8px; }
+  :is(#cmp, .mmaires) .otapanel { border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  :is(#cmp, .mmaires) .otapanel > div { flex: 0 0 100%; } :is(#cmp, .mmaires) .lkchip.otadbl { border-color: var(--err-line); color: var(--err); background: var(--err-bg); }
+  :is(#cmp, .mmaires) .audcard { border: 2px solid var(--brand, #2563eb); border-radius: 12px; padding: 8px 12px; margin: 8px 0; } :is(#cmp, .mmaires) .audh { font-size: 15px; }
+  :is(#cmp, .mmaires) .audprog { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } :is(#cmp, .mmaires) .audpair { border-color: var(--brand, #2563eb); }
+  :is(#cmp, .mmaires) .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--brand, #2563eb); border-radius: 50%; display: inline-block; animation: cmpspin .8s linear infinite; }
+  @keyframes cmpspin { to { transform: rotate(360deg); } } :is(#cmp, .mmaires) .fblayer { background: #f4ebff; border-radius: 8px; padding: 4px 8px; } html[data-theme="dark"] :is(#cmp, .mmaires) .fblayer { background: #2a1d4a; }
+  :is(#cmp, .mmaires) .qlook { border: 1px dashed var(--line); border-radius: 12px; padding: 6px 10px; margin: 10px 0; } :is(#cmp, .mmaires) details.qlook > summary { cursor: pointer; font-weight: 700; } :is(#cmp, .mmaires) .qlh { margin: 2px 0 4px; }
+  :is(#cmp, .mmaires) .audpair .kp th { white-space: nowrap; } :is(#cmp, .mmaires) .audpair a { overflow-wrap: anywhere; }
+  :is(#cmp, .mmaires) .audpair a, :is(#cmp, .mmaires) .audcard a { color: #1d4ed8; } html[data-theme="dark"] :is(#cmp, .mmaires) .audpair a { color: #84adff; } :is(#cmp, .mmaires) .audpair .pline { display: block; line-height: 1.6; }
+  :is(#cmp, .mmaires) .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] :is(#cmp, .mmaires) .dwred { color: #f97066; } :is(#cmp, .mmaires) .audpair .kp th .dwred { color: #d92d20; }
+  :is(#cmp, .mmaires) .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } :is(#cmp, .mmaires) .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
+  :is(#cmp, .mmaires) .fbsec { margin: 16px 0 4px; } :is(#cmp, .mmaires) .fbsec > summary { cursor: pointer; font-size: 15px; } :is(#cmp, .mmaires) .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
+  :is(#cmp, .mmaires) .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] :is(#cmp, .mmaires) .fblist li.fbnew { background: #053321; }
+  :is(#cmp, .mmaires) .audpair .kp th.lfh { font-weight: 700; color: var(--ink, #101828); text-transform: none; font-size: 13.5px; letter-spacing: 0; } :is(#cmp, .mmaires) .audrun { margin-left: auto; font-variant-numeric: tabular-nums; }
+  :is(#cmp, .mmaires) details.audmore { margin-top: 6px; } :is(#cmp, .mmaires) details.audmore > summary { cursor: pointer; color: #1d4ed8; font-size: 13px; } :is(#cmp, .mmaires) .xlist { margin: 4px 0 6px; padding-left: 18px; font-size: 13px; } :is(#cmp, .mmaires) .xlist li { margin: 3px 0; }
+  :is(#cmp, .mmaires) .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
+  @media (max-width: 640px) { :is(#cmp, .mmaires) .kp th { width: 92px; } :is(#cmp, .mmaires) .cmpbar .btn { flex: 1 1 auto; } }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
   body:not([data-page="upload"]) .hero { padding-bottom: 18px; }
   body[data-page="reports"] .hero .modes { display: none; }
@@ -818,35 +818,35 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .filters input[type=text] { width: 280px; height: 38px; }
 
   /* Compare card */
-  #cmp { padding: 24px 26px; }
-  #cmp .cmphead h2 { font-size: 21px; font-weight: 700; letter-spacing: -.015em; }
-  #cmp .hrow { margin: 10px 0; }
-  #cmp .hrow .hn { background: var(--accent-50); color: var(--accent-700); width: 28px; height: 28px; margin-top: 7px; }
-  #cmp .hrow input { height: 44px; font-size: 14.5px; }
-  #cmp .cmpbar { gap: 10px; margin: 14px 0 6px; }
-  #cmp .cmptabs { background: #f1f5f9; border-color: var(--line); }
-  #cmp .cmptabs button { box-shadow: none; height: 32px; }
-  #cmp .cmptabs button[aria-pressed="true"] { background: #fff; color: var(--accent-700); box-shadow: 0 1px 2px rgba(15,23,42,.1); }
-  #cmp .webprog .bar i { background: var(--accent); }
-  #cmp .audcard { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 14px; padding: 14px 16px; background: var(--card); box-shadow: var(--shadow); }
-  #cmp .audh { font-size: 16px; }
-  #cmp .audpair, #cmp .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  #cmp .audpair a, #cmp .audcard a { color: var(--accent-700); }
-  #cmp details.audmore > summary { color: var(--accent-700); }
-  #cmp .spin { border-top-color: var(--accent); }
-  #cmp .ptitle { gap: 8px 10px; }
+  :is(#cmp, .mmaires) { padding: 24px 26px; }
+  :is(#cmp, .mmaires) .cmphead h2 { font-size: 21px; font-weight: 700; letter-spacing: -.015em; }
+  :is(#cmp, .mmaires) .hrow { margin: 10px 0; }
+  :is(#cmp, .mmaires) .hrow .hn { background: var(--accent-50); color: var(--accent-700); width: 28px; height: 28px; margin-top: 7px; }
+  :is(#cmp, .mmaires) .hrow input { height: 44px; font-size: 14.5px; }
+  :is(#cmp, .mmaires) .cmpbar { gap: 10px; margin: 14px 0 6px; }
+  :is(#cmp, .mmaires) .cmptabs { background: #f1f5f9; border-color: var(--line); }
+  :is(#cmp, .mmaires) .cmptabs button { box-shadow: none; height: 32px; }
+  :is(#cmp, .mmaires) .cmptabs button[aria-pressed="true"] { background: #fff; color: var(--accent-700); box-shadow: 0 1px 2px rgba(15,23,42,.1); }
+  :is(#cmp, .mmaires) .webprog .bar i { background: var(--accent); }
+  :is(#cmp, .mmaires) .audcard { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 14px; padding: 14px 16px; background: var(--card); box-shadow: var(--shadow); }
+  :is(#cmp, .mmaires) .audh { font-size: 16px; }
+  :is(#cmp, .mmaires) .audpair, :is(#cmp, .mmaires) .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  :is(#cmp, .mmaires) .audpair a, :is(#cmp, .mmaires) .audcard a { color: var(--accent-700); }
+  :is(#cmp, .mmaires) details.audmore > summary { color: var(--accent-700); }
+  :is(#cmp, .mmaires) .spin { border-top-color: var(--accent); }
+  :is(#cmp, .mmaires) .ptitle { gap: 8px 10px; }
   /* verdict colours: green Same, red Different, amber Need Manual Check */
-  #cmp .verd, .mmtbl .verd { border-radius: 999px; padding: 4px 12px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-  #cmp .verd::before, .mmtbl .verd::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  #cmp .v-same, .mmtbl .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
-  #cmp .v-diff, .mmtbl .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
-  #cmp .v-unsure, .mmtbl .v-unsure { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
-  #cmp .conf { border-radius: 999px; }
-  #cmp .conf-high { background: var(--accent-50); color: var(--accent-700); border-color: var(--accent-100); }
-  #cmp .dwtop { border-left-width: 4px; border-radius: 8px; padding: 8px 12px; }
-  #cmp .dwred { color: #d92d20; }
-  #cmp .kp th, #cmp .kp td { padding: 7px 8px; }
-  #cmp .audpair .kp th.lfh { background: #f8fafc; }
+  :is(#cmp, .mmaires) .verd, .mmtbl .verd { border-radius: 999px; padding: 4px 12px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  :is(#cmp, .mmaires) .verd::before, .mmtbl .verd::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  :is(#cmp, .mmaires) .v-same, .mmtbl .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  :is(#cmp, .mmaires) .v-diff, .mmtbl .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
+  :is(#cmp, .mmaires) .v-unsure, .mmtbl .v-unsure { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
+  :is(#cmp, .mmaires) .conf { border-radius: 999px; }
+  :is(#cmp, .mmaires) .conf-high { background: var(--accent-50); color: var(--accent-700); border-color: var(--accent-100); }
+  :is(#cmp, .mmaires) .dwtop { border-left-width: 4px; border-radius: 8px; padding: 8px 12px; }
+  :is(#cmp, .mmaires) .dwred { color: #d92d20; }
+  :is(#cmp, .mmaires) .kp th, :is(#cmp, .mmaires) .kp td { padding: 7px 8px; }
+  :is(#cmp, .mmaires) .audpair .kp th.lfh { background: #f8fafc; }
   .mmmodes { background: #f1f5f9 !important; border: 1px solid var(--line) !important; border-radius: 12px; padding: 4px; }
   .mmmodes button { box-shadow: none; height: 34px; border: 0; }
   .mmban { border-radius: 12px; }
@@ -921,10 +921,10 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   html[data-theme="dark"] .ptop { background: rgba(17,24,39,.86); }
   html[data-theme="dark"] .ptop .ptb { background: transparent; border-color: #334155; color: var(--ink-2); }
   html[data-theme="dark"] .mtop { background: #0f1629; color: #fff; }
-  html[data-theme="dark"] th, html[data-theme="dark"] #cmp .audpair .kp th.lfh { background: #0f172a; }
+  html[data-theme="dark"] th, html[data-theme="dark"] :is(#cmp, .mmaires) .audpair .kp th.lfh { background: #0f172a; }
   html[data-theme="dark"] tbody tr:hover td { background: #141c2e; }
-  html[data-theme="dark"] #cmp .cmptabs, html[data-theme="dark"] .mmmodes { background: #0f172a !important; }
-  html[data-theme="dark"] #cmp .cmptabs button[aria-pressed="true"] { background: #1e293b; color: #c7d2fe; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .cmptabs, html[data-theme="dark"] .mmmodes { background: #0f172a !important; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .cmptabs button[aria-pressed="true"] { background: #1e293b; color: #c7d2fe; }
   html[data-theme="dark"] .mmall { background: rgba(129,140,248,.05); }
   html[data-theme="dark"] .snav .avatar { color: #0b1020; }
   .nprof .lb b { color: var(--ink); font-weight: 650; } .nprof .lb small { color: var(--muted); }
@@ -935,12 +935,12 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     .mtop .mtop-t { display: flex; align-items: center; gap: 8px; }
     .ptop { position: static; } .ptop-in { min-height: 48px; justify-content: flex-end; }
     main.wrap { margin-top: 16px; } .wrap { padding: 0 14px; }
-    #cmp { padding: 18px 16px; } #cmp .cmphead h2 { font-size: 19px; }
+    :is(#cmp, .mmaires) { padding: 18px 16px; } :is(#cmp, .mmaires) .cmphead h2 { font-size: 19px; }
     .mmmodes { display: flex; width: 100%; flex-wrap: nowrap; } .mmmodes button { flex: 1 1 0; padding: 0 8px; font-size: 12.5px; white-space: nowrap; }
-    #cmp .cmpbar .btn, #cmp .cmpbar button { flex: 1 1 calc(50% - 10px); justify-content: center; }
+    :is(#cmp, .mmaires) .cmpbar .btn, :is(#cmp, .mmaires) .cmpbar button { flex: 1 1 calc(50% - 10px); justify-content: center; }
     .card-h, .card-b { padding: 16px; }
   }
-  @media (max-width: 600px) { .lp-feat h2 { font-size: 23px; } #cmp .cmpbar .btn, #cmp .cmpbar button { font-size: 13.5px; padding: 0 10px; } }
+  @media (max-width: 600px) { .lp-feat h2 { font-size: 23px; } :is(#cmp, .mmaires) .cmpbar .btn, :is(#cmp, .mmaires) .cmpbar button { font-size: 13.5px; padding: 0 10px; } }
   html[data-theme="dark"] .snav-burger, html[data-theme="dark"] .mtop .snav-burger { background: transparent; border: 0; color: #cbd5e1; box-shadow: none; }
   /* sign-in: app code, QR setup, setup link (same flow as the audit portal) */
   .login .lrow button.link { justify-self: auto; font-size: 12.5px; }
@@ -983,65 +983,65 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   html[data-theme="dark"] .mmai { background: #1a1f2b; } html[data-theme="dark"] .mmai.unsure { background: #2a2414; border-color: #6b5a1e; }
   .mmai > a.btn, .mmai > button { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; }
   /* Fast check / Full audit buttons and the blue progress line (like the audit portal's) */
-  #cmp .btnsub { display: block; font-size: 11px; font-weight: 500; opacity: .85; line-height: 1.1; }
-  #cmp #cmpfast, #cmp #cmpgo { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
-  #cmp .btn.alt { background: #fff; color: var(--accent); border-color: var(--accent); }
-  #cmp .btn.alt:hover { background: #eef2ff; }
-  html[data-theme="dark"] #cmp .btn.alt { background: transparent; color: #a5b4fc; border-color: #6366f1; }
-  #cmp .mmrun { margin: 10px 0 6px; padding: 10px 12px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; }
-  #cmp .mmrunt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
-  #cmp .mmrun .spin { border-top-color: #2563eb; }
-  #cmp .mmrunk { font-weight: 700; color: #1d4ed8; }
-  #cmp .mmrunc { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; color: #1e3a8a; }
-  #cmp .mmbar { margin-top: 8px; height: 6px; background: #dbeafe; border-radius: 99px; overflow: hidden; }
-  #cmp .mmbar i { display: block; height: 100%; width: 0; background: #2563eb; border-radius: 99px; transition: width .5s linear; }
-  #cmp .mmrun.done { background: #f0fdf4; border-color: #bbf7d0; } #cmp .mmrun.done .mmbar i { background: #16a34a; } #cmp .mmrun.done .mmrunk, #cmp .mmrun.done .mmrunc { color: #166534; }
-  html[data-theme="dark"] #cmp .mmrun { background: #0f1e3d; border-color: #1e3a8a; } html[data-theme="dark"] #cmp .mmbar { background: #1e293b; }
-  html[data-theme="dark"] #cmp .mmrunk, html[data-theme="dark"] #cmp .mmrunc { color: #93c5fd; }
-  html[data-theme="dark"] #cmp .mmrun.done { background: #052e16; border-color: #166534; }
-  #cmp #mmaibar .mmai { margin: 6px 0 4px; }
-  #cmp .mmfastbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
-  #cmp .mmfastbar.unsure { padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
-  #cmp .mmtag.fast { background: #dbeafe; color: #1d4ed8; }
+  :is(#cmp, .mmaires) .btnsub { display: block; font-size: 11px; font-weight: 500; opacity: .85; line-height: 1.1; }
+  :is(#cmp, .mmaires) #cmpfast, :is(#cmp, .mmaires) #cmpgo { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
+  :is(#cmp, .mmaires) .btn.alt { background: #fff; color: var(--accent); border-color: var(--accent); }
+  :is(#cmp, .mmaires) .btn.alt:hover { background: #eef2ff; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .btn.alt { background: transparent; color: #a5b4fc; border-color: #6366f1; }
+  :is(#cmp, .mmaires) .mmrun { margin: 10px 0 6px; padding: 10px 12px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; }
+  :is(#cmp, .mmaires) .mmrunt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  :is(#cmp, .mmaires) .mmrun .spin { border-top-color: #2563eb; }
+  :is(#cmp, .mmaires) .mmrunk { font-weight: 700; color: #1d4ed8; }
+  :is(#cmp, .mmaires) .mmrunc { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; color: #1e3a8a; }
+  :is(#cmp, .mmaires) .mmbar { margin-top: 8px; height: 6px; background: #dbeafe; border-radius: 99px; overflow: hidden; }
+  :is(#cmp, .mmaires) .mmbar i { display: block; height: 100%; width: 0; background: #2563eb; border-radius: 99px; transition: width .5s linear; }
+  :is(#cmp, .mmaires) .mmrun.done { background: #f0fdf4; border-color: #bbf7d0; } :is(#cmp, .mmaires) .mmrun.done .mmbar i { background: #16a34a; } :is(#cmp, .mmaires) .mmrun.done .mmrunk, :is(#cmp, .mmaires) .mmrun.done .mmrunc { color: #166534; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .mmrun { background: #0f1e3d; border-color: #1e3a8a; } html[data-theme="dark"] :is(#cmp, .mmaires) .mmbar { background: #1e293b; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .mmrunk, html[data-theme="dark"] :is(#cmp, .mmaires) .mmrunc { color: #93c5fd; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .mmrun.done { background: #052e16; border-color: #166534; }
+  :is(#cmp, .mmaires) #mmaibar .mmai { margin: 6px 0 4px; }
+  :is(#cmp, .mmaires) .mmfastbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
+  :is(#cmp, .mmaires) .mmfastbar.unsure { padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; }
+  :is(#cmp, .mmaires) .mmtag.fast { background: #dbeafe; color: #1d4ed8; }
   /* Paste rows tab, preview table, hide / show */
-  #cmp .mmfoldbar { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; min-height: 22px; }
-  #cmp .mmfoldbar #cmpinsum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #cmp .mmpaste { margin: 6px 0 4px; }
-  #cmp .mmph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 6px; } #cmp .mmph .sp { flex: 1; }
-  #cmp #mmptext { width: 100%; min-height: 120px; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px 12px; border: 1px solid #d5dbe5; border-radius: 10px; white-space: pre; overflow: auto; resize: vertical; box-sizing: border-box; }
-  #cmp .mmptbl td { padding: 3px 4px; } #cmp .mmptbl td:first-child { color: var(--ink-3, #667085); text-align: center; width: 28px; }
-  #cmp .mmptbl input { width: 100%; min-width: 80px; box-sizing: border-box; padding: 4px 6px; font-size: 12.5px; border: 1px solid transparent; border-radius: 6px; background: transparent; }
-  #cmp .mmptbl input:hover { border-color: #d5dbe5; } #cmp .mmptbl input:focus { border-color: var(--accent); background: #fff; outline: none; }
-  #cmp .mmptbl input.bad { border-color: #f87171; background: #fef2f2; }
-  #cmp .mmptbl tr.mmpover { opacity: .45; }
-  #cmp .mmptbl td:nth-child(2) input { min-width: 170px; } #cmp .mmptbl td:nth-child(3) input { min-width: 190px; }
-  #cmp .mmids { margin: 8px 0 10px; padding: 8px 12px; border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; background: #f8fafc; }
-  #cmp .mmids table { font-size: 12.5px; }
-  #cmp .mmresbar { display: flex; align-items: center; gap: 12px; }
+  :is(#cmp, .mmaires) .mmfoldbar { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; min-height: 22px; }
+  :is(#cmp, .mmaires) .mmfoldbar #cmpinsum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#cmp, .mmaires) .mmpaste { margin: 6px 0 4px; }
+  :is(#cmp, .mmaires) .mmph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 6px; } :is(#cmp, .mmaires) .mmph .sp { flex: 1; }
+  :is(#cmp, .mmaires) #mmptext { width: 100%; min-height: 120px; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px 12px; border: 1px solid #d5dbe5; border-radius: 10px; white-space: pre; overflow: auto; resize: vertical; box-sizing: border-box; }
+  :is(#cmp, .mmaires) .mmptbl td { padding: 3px 4px; } :is(#cmp, .mmaires) .mmptbl td:first-child { color: var(--ink-3, #667085); text-align: center; width: 28px; }
+  :is(#cmp, .mmaires) .mmptbl input { width: 100%; min-width: 80px; box-sizing: border-box; padding: 4px 6px; font-size: 12.5px; border: 1px solid transparent; border-radius: 6px; background: transparent; }
+  :is(#cmp, .mmaires) .mmptbl input:hover { border-color: #d5dbe5; } :is(#cmp, .mmaires) .mmptbl input:focus { border-color: var(--accent); background: #fff; outline: none; }
+  :is(#cmp, .mmaires) .mmptbl input.bad { border-color: #f87171; background: #fef2f2; }
+  :is(#cmp, .mmaires) .mmptbl tr.mmpover { opacity: .45; }
+  :is(#cmp, .mmaires) .mmptbl td:nth-child(2) input { min-width: 170px; } :is(#cmp, .mmaires) .mmptbl td:nth-child(3) input { min-width: 190px; }
+  :is(#cmp, .mmaires) .mmids { margin: 8px 0 10px; padding: 8px 12px; border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; background: #f8fafc; }
+  :is(#cmp, .mmaires) .mmids table { font-size: 12.5px; }
+  :is(#cmp, .mmaires) .mmresbar { display: flex; align-items: center; gap: 12px; }
   .mmfoldhide { display: none !important; }
-  #cmp .mmfoldc { background: transparent; border: 0; box-shadow: none; color: var(--ink-3, #667085); padding: 0 6px 0 0; font-size: 13px; cursor: pointer; min-width: 0; }
-  #cmp .mmfoldc:hover { background: transparent; color: var(--accent); }
-  #cmp .pcard.folded > :not(.ptitle) { display: none !important; }
+  :is(#cmp, .mmaires) .mmfoldc { background: transparent; border: 0; box-shadow: none; color: var(--ink-3, #667085); padding: 0 6px 0 0; font-size: 13px; cursor: pointer; min-width: 0; }
+  :is(#cmp, .mmaires) .mmfoldc:hover { background: transparent; color: var(--accent); }
+  :is(#cmp, .mmaires) .pcard.folded > :not(.ptitle) { display: none !important; }
   .mmhrows { font-size: 12px; color: var(--ink-3, #667085); margin-top: 2px; }
-  html[data-theme="dark"] #cmp #mmptext { background: #0f172a; color: #e2e8f0; border-color: #334155; } html[data-theme="dark"] #cmp .mmids { background: #0f172a; border-color: #334155; }
-  html[data-theme="dark"] #cmp .mmptbl input:focus { background: #0f172a; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) #mmptext { background: #0f172a; color: #e2e8f0; border-color: #334155; } html[data-theme="dark"] :is(#cmp, .mmaires) .mmids { background: #0f172a; border-color: #334155; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .mmptbl input:focus { background: #0f172a; }
   /* Websites table: Booking.com / Expedia / Hotels.com / Also known as, one per hotel */
-  #cmp .mmsites { margin: 10px 0 6px; }
-  #cmp .mmsitesg { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
-  #cmp .mmsite { border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; overflow: hidden; }
-  #cmp .mmsiteh { font-weight: 700; font-size: 13px; padding: 7px 10px; background: #f8fafc; border-bottom: 1px solid var(--line-2, #e5e7eb); }
-  #cmp .mmsitet { margin: 0; width: 100%; font-size: 12.5px; } #cmp .mmsitet th { width: 118px; vertical-align: top; text-align: left; font-weight: 600; }
-  #cmp .mmsitet td, #cmp .mmsitet th { padding: 6px 10px; border-top: 1px solid var(--line-2, #eef0f3); word-break: break-word; }
-  #cmp .mmsitet tr:first-child td, #cmp .mmsitet tr:first-child th { border-top: 0; }
-  #cmp .mmreq { display: block; font-size: 10.5px; font-weight: 600; color: #b45309; }
-  #cmp .mmmaybe { color: #b45309; font-weight: 600; }
-  #cmp .mmlean { margin-top: 6px; }
-  html[data-theme="dark"] #cmp .mmsiteh { background: #0f172a; } html[data-theme="dark"] #cmp .mmsite { border-color: #334155; }
+  :is(#cmp, .mmaires) .mmsites { margin: 10px 0 6px; }
+  :is(#cmp, .mmaires) .mmsitesg { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  :is(#cmp, .mmaires) .mmsite { border: 1px solid var(--line-2, #e5e7eb); border-radius: 10px; overflow: hidden; }
+  :is(#cmp, .mmaires) .mmsiteh { font-weight: 700; font-size: 13px; padding: 7px 10px; background: #f8fafc; border-bottom: 1px solid var(--line-2, #e5e7eb); }
+  :is(#cmp, .mmaires) .mmsitet { margin: 0; width: 100%; font-size: 12.5px; } :is(#cmp, .mmaires) .mmsitet th { width: 118px; vertical-align: top; text-align: left; font-weight: 600; }
+  :is(#cmp, .mmaires) .mmsitet td, :is(#cmp, .mmaires) .mmsitet th { padding: 6px 10px; border-top: 1px solid var(--line-2, #eef0f3); word-break: break-word; }
+  :is(#cmp, .mmaires) .mmsitet tr:first-child td, :is(#cmp, .mmaires) .mmsitet tr:first-child th { border-top: 0; }
+  :is(#cmp, .mmaires) .mmreq { display: block; font-size: 10.5px; font-weight: 600; color: #b45309; }
+  :is(#cmp, .mmaires) .mmmaybe { color: #b45309; font-weight: 600; }
+  :is(#cmp, .mmaires) .mmlean { margin-top: 6px; }
+  html[data-theme="dark"] :is(#cmp, .mmaires) .mmsiteh { background: #0f172a; } html[data-theme="dark"] :is(#cmp, .mmaires) .mmsite { border-color: #334155; }
   /* final rules (16 Dec): always Same / Different, one red line when a manual check is recommended */
-  #cmp .mmmanual { margin: 8px 0 2px; color: #b91c1c; font-weight: 600; }
+  :is(#cmp, .mmaires) .mmmanual { margin: 8px 0 2px; color: #b91c1c; font-weight: 600; }
   .mmchk { display: inline-block; font-size: 10.5px; font-weight: 700; color: #b91c1c; border: 1px solid #fecaca; background: #fef2f2; border-radius: 6px; padding: 0 5px; vertical-align: middle; }
-  #cmp .mmaka { margin-top: 8px; }
-  #cmp .mmaka .mmreq { display: inline; }
+  :is(#cmp, .mmaires) .mmaka { margin-top: 8px; }
+  :is(#cmp, .mmaires) .mmaka .mmreq { display: inline; }
 
 /* sign-in: password or authenticator code */
 .lmeth { display: flex; gap: 0; border: 1px solid #cfd6e1; border-radius: 11px; padding: 3px; background: #f5f7fb; margin: 2px 0 4px; }
@@ -1049,6 +1049,23 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 .lmeth button[aria-pressed=true] { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(16,24,40,.12); }
 [data-theme=dark] .lmeth { background: #1b2230; border-color: #2c3647; } [data-theme=dark] .lmeth button[aria-pressed=true] { background: #2a3344; color: #fff; }
 .mmset input[type=text] { min-width: 180px; }
+
+/* Check with AI: tips, paste back, fold buttons */
+.mmai .mmaitop { display: flex; align-items: center; gap: 8px; }
+.mmaibtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: flex-start; }
+.mmaib { display: inline-flex; flex-direction: column; gap: 3px; max-width: 220px; }
+.mmaitip { font-size: 11.5px; line-height: 1.35; color: #667085; }
+.mmainote { margin-top: 6px; }
+.mmfl { font-size: 12.5px; white-space: nowrap; }
+.modal.wide { width: min(1000px, 100%); max-height: 92vh; overflow: auto; }
+.mmaipaste textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+.mmaipaste select { margin-left: 6px; }
+.mmaires { margin-top: 12px; display: grid; gap: 8px; }
+.mmaicmp { font-size: 14px; }
+.mmaicmp.mis b { color: #b42318; }
+.mmaisv { margin-top: 8px; font-size: 13px; } .mmaisv .link { margin-right: 10px; }
+.mmaihist { margin: 6px 0 14px; }
+[data-theme=dark] .mmaitip { color: #98a2b3; }
 
 </style>
 <script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
@@ -1168,7 +1185,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-16-0520';
+const BUILD = 'mapmate-2026-12-16-0543';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -1838,7 +1855,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${mmAkaHtml(R, p, d)}
-      ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${extra.length ? `<div class="pline"><b>Proof links:</b> <button type="button" class="link mmfl" data-fold="proof" data-what=""></button><div data-foldbox="proof">${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div></div>` : ''}
       ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
       ${pasted}${layer}
       <details class="audmore"><summary>Show details</summary>
@@ -1847,7 +1864,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details>
-      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
+      ${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
   }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
@@ -2218,8 +2235,8 @@ const mmWhyShort = d => String(d.reasonShort || d.scenario || 'the audit could n
 function mmLean(row, R, p) {
   const d = (row && row.data) || {}, v = L(row && row.verdict), dw = d.doubleWeb, dwc = dw ? +dw.count || 0 : 0;
   if (v === 'Same' || v === 'Different') {
-    const conf = d.confidence || (dwc >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High');
-    return { v, conf, lean: false, manual: conf === 'Low' ? mmWhyShort(d) : '' };
+    const conf = d.manualReason ? 'Low' : d.confidence || (dwc >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High');
+    return { v, conf, lean: false, manual: d.manualReason || (conf === 'Low' ? mmWhyShort(d) : '') };
   }
   let s = MM_SUGV[d.auditSuggestion] || MM_SUGV[(d.suggestion || {}).decision];
   if (!s && dwc >= 2) s = dw.kind === 'identical' ? 'Same' : 'Different';
@@ -2254,8 +2271,8 @@ function mmAkaHtml(R, p, d) {
   const M = mmAkaModel(R, p, d), a = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
   const li = x => `${x.name ? `<b>${esc(x.name)}</b> ` : ''}${a(x.url, x.src)}${x.text || x.who ? ` <span class="sub">${esc([x.text, x.who].filter(Boolean).join(' · '))}</span>` : ''}`;
   const none = M.searched ? '<span class="sub">Searched, nothing found</span>' : `<span class="${M.oyo ? 'mis' : 'sub'}">No also-known-as search was recorded for this pair${M.oyo ? ' (required for OYO / Capital O: use Check with AI below)' : ''}</span>`;
-  return `<div class="pline mmaka"><b>Also / formerly known as:</b>${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}<br>${!M.sure.length && !M.maybe.length ? none
-    : (M.sure.length ? `<div><span class="okm">Confirmed</span><br>${M.sure.map(li).join('<br>')}</div>` : '') + (M.maybe.length ? `<div><span class="mmmaybe">Possible, please confirm</span><br>${M.maybe.map(li).join('<br>')}</div>` : '')}</div>`;
+  return `<div class="pline mmaka"><b>Also / formerly known as:</b>${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''} <button type="button" class="link mmfl" data-fold="aka" data-what=""></button><div data-foldbox="aka">${!M.sure.length && !M.maybe.length ? none
+    : (M.sure.length ? `<div><span class="okm">Confirmed</span><br>${M.sure.map(li).join('<br>')}</div>` : '') + (M.maybe.length ? `<div><span class="mmmaybe">Possible, please confirm</span><br>${M.maybe.map(li).join('<br>')}</div>` : '')}</div></div>`;
 }
 function mmAkaText(R, p, d) {
   const M = mmAkaModel(R, p, d), one = x => `${x.name || x.src} ${x.url}${x.who ? ' (' + x.who + ')' : ''}`;
@@ -2303,8 +2320,8 @@ function mmSitesHtml(R, p, d) {
   const one = h => `<div class="mmsite"><div class="mmsiteh">${h.k + 1}. ${esc(h.name)}</div><table class="kp mmsitet"><tbody>
     ${h.sites.map(s => `<tr><th>${s.dw ? `<span class="dwred">${esc(s.site)}</span>` : esc(s.site)}</th><td>${s.found.length ? `<span class="okm">Found</span>${s.dw ? ' <span class="dwred">double web</span>' : ''}<br>${s.found.map(f => `${a(f.url, f.label)}${f.sub ? ` <span class="sub">${esc(f.sub)}</span>` : ''}`).join('<br>')}` : `<span class="sub">${esc(s.status)}</span>`}</td></tr>`).join('')}
     <tr><th>Also known as${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}</th><td>${akaCell(h)}</td></tr></tbody></table></div>`;
-  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Free check: the 3 booking sites are searched only in the full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span></div><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
-    ${M.other.length ? `<div class="pline"><b>Found on other sites</b> <span class="sub">(not one of the 3 main sites)</span><br>${M.other.map(x => `${a(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}</div>`;
+  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Free check: the 3 booking sites are searched only in the full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span> <button type="button" class="link mmfl" data-fold="sites" data-what="websites"></button></div><div data-foldbox="sites"><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
+    ${M.other.length ? `<div class="pline"><b>Found on other sites</b> <span class="sub">(not one of the 3 main sites)</span><br>${M.other.map(x => `${a(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}</div></div>`;
 }
 function mmSitesText(R, p, d) {
   const M = mmSitesModel(R, p, d);
@@ -2325,6 +2342,214 @@ function mmDone(kind, ms) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && /^Result ready/.test(document.title)) setTimeout(() => { document.title = MM_TITLE; }, 4000); });
 function mmAskNotify() { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+
+// ---------- Check with AI: one prompt per AI (web search first), a tip per button, and "Paste the AI's answer" ----------
+// The pasted answer is read in the prompt's fixed format. Every Booking.com / Expedia / Hotels.com link is checked with the audit's own
+// property-page rule (common.py listing_id: a real property page, not a search, city or list page) and the hotel name in the link must
+// match one of these hotels. Only links that pass are shown as Verified; MapMate cannot open the pages itself (the sites block it).
+const MM_AI_TIP = {
+  Claude: 'Turn on Web search first: the slider or + button under the message box.',
+  ChatGPT: 'Turn on Search first: the + button under the message box, then Web search.',
+  Gemini: 'Gemini searches Google by itself. If the answer has no links, ask it to search the web.',
+  'Duck.ai': 'Choose a model with web search and switch search on under the box, if shown.' };
+const MM_AI_FIRST = {
+  Claude: 'Turn on your Web search tool (the slider or + button under the message box) and use it for this answer.',
+  ChatGPT: 'Use Search (web browsing) for this answer. If Search is off, turn it on first (+ under the message box, then Web search).',
+  Gemini: 'Use Google Search to check the live web for this answer.',
+  'Duck.ai': 'Use web search for this answer.' };
+const mmAiFirst = ai => `FIRST: ${MM_AI_FIRST[ai] || 'Turn on or use your web search / browsing for this answer.'} If you cannot browse the web, reply only: "I cannot browse the web, so I cannot check this." Do not answer from memory.\n\n`;
+const MM_AIHS = {}; let MM_AIN = 0;   // hotels of each Check with AI bar, for its Paste button
+
+// the audit's listing_id (kit common.py), line for line
+function mmSiteOf(host) {
+  host = String(host || '').toLowerCase().split(':')[0];
+  if (/(^|\.)booking\.com$/.test(host)) return 'Booking.com';
+  if (/(^|\.)expedia\.[a-z.]+$/.test(host)) return 'Expedia';
+  if (/(^|\.)(hotels|hoteles|hoteis)\.com(\.[a-z]{2})?$/.test(host) || /(^|\.)hotels\.com\.au$/.test(host)) return 'Hotels.com';
+  return null;
+}
+function mmListingId(url) {
+  let u; try { u = new URL(String(url || '').trim()); } catch (e) { return [null, null]; }
+  if (!/^https?:$/.test(u.protocol) || !u.host) return [null, null];
+  const s = mmSiteOf(u.host), p = u.pathname; let m;
+  if (s === 'Booking.com') { m = p.match(/^\/hotel\/([a-z]{2})\/([^/?#]+?)(\.[a-z]{2}(-[a-z]{2,4})?)?\.html$/i); return [s, m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}` : null]; }
+  if (s === 'Expedia') { m = p.match(/\.h(\d+)\.Hotel-/i) || p.match(/^\/h(\d+)\.Hotel-/i); return [s, m ? 'h' + m[1] : null]; }
+  if (s === 'Hotels.com') { m = p.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/ho(\d+)(\/|$)/i); if (m) return [s, 'ho' + m[1]]; m = p.match(/^\/property\/(\d+)(\/|$)/i); return [s, m ? 'p' + m[1] : null]; }
+  return [null, null];
+}
+const MM_NAME_STOP = new Set('hotel hotels the by and inn resort apartments apartment suites suite spa a de la le hostel guest house villa b residence at of in information hotel-information html www com'.split(' '));
+const mmFoldW = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// which hotel the link's own words name: index, -1 (names another place), null (the link has no name in it)
+function mmSlugHotel(url, hs, prefer) {
+  let p = ''; try { p = decodeURIComponent(new URL(url).pathname); } catch (e) { return null; }
+  const w = new Set(mmFoldW(p).filter(t => !/^\d+$/.test(t) && !/^(ho|h|p)\d+$/.test(t) && !MM_NAME_STOP.has(t) && t.length >= 2));
+  if (!w.size) return null;
+  const score = hs.map(h => { const t = mmFoldW(h.HotelName).filter(x => x.length >= 3 && !MM_NAME_STOP.has(x) && !/^\d+$/.test(x)); return t.length ? t.filter(x => w.has(x)).length / t.length : 0; });
+  if (prefer != null && score[prefer] >= 0.5) return prefer;
+  const best = score.indexOf(Math.max(...score));
+  return score[best] >= 0.5 ? best : -1;
+}
+function mmLinkCheck(url, expect, hs, k) {
+  const [s, id] = mmListingId(url), r = { url, site: s || expect || cmpHost(url), id, ok: false, why: '', hotel: k };
+  if (!s) { r.why = 'not a Booking.com, Expedia or Hotels.com link'; return r; }
+  if (expect && s !== expect) { r.why = `a ${s} link on the ${expect} line`; return r; }
+  if (!id) { r.why = 'not a property page (a search, city or list page)'; return r; }
+  const h = mmSlugHotel(url, hs, k);
+  if (h == null) { r.why = 'property page, but the link does not show the hotel name (open it to check)'; return r; }
+  if (h < 0) { r.why = 'the hotel name in the link is not one of these hotels'; return r; }
+  r.ok = true; r.hotel = h; return r;
+}
+
+// read the fixed answer format (also with ChatGPT / Gemini markdown: bold, bullets, [text](link))
+function mmAiParse(text) {
+  let t = String(text || '').replace(/\r/g, '');
+  t = t.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, ' $2 ').replace(/\*\*|__|`/g, '').replace(/^[ \t]*[•·*]\s+/gm, '- ').replace(/^#+\s*/gm, '');
+  const urls = s => (String(s).match(/https?:\/\/[^\s<>"')\]]+/g) || []).map(u => u.replace(/[.,;:]+$/, ''));
+  const siteIn = s => /booking/i.test(s) ? 'Booking.com' : /expedia/i.test(s) ? 'Expedia' : /hotels\.com/i.test(s) ? 'Hotels.com' : '';
+  const P = { verdict: '', confidence: '', reason: '', hotels: [], doubleWeb: [], aka: [], possible: [], proof: [], manual: '', cannot: false };
+  P.cannot = /(cannot|can't|can not|unable to|not able to) (browse|access the (web|internet)|search the web|open (web )?pages)|no (web|internet|browsing) access|do not have (web|internet|browsing)/i.test(t);
+  const item = (arr, s) => { s = s.replace(/^[-–]\s*/, '').trim(); if (!s || /^(none|not found|n\/a|-)\.?$/i.test(s)) return;
+    const us = urls(s), name = s.replace(/https?:\/\/\S+/g, ' ').split(/\s+[-–—]\s+|\s*\(/)[0].replace(/[:\s]+$/, '').trim();
+    arr.push({ text: s, name, urls: us, what: s.replace(/https?:\/\/\S+/g, ' ').replace(name, '').replace(/^[\s\-–—:,]+|[\s,]+$/g, '').replace(/\s+/g, ' ') }); };
+  let sec = '', cur = null;
+  for (const raw of t.split('\n')) {
+    const l = raw.trim(); if (!l) continue; let m;
+    if ((m = l.match(/^verdict\s*[:\-–]\s*(.*)$/i))) { P.verdict = /\bdifferent\b/i.test(m[1]) ? 'Different' : /\bsame\b/i.test(m[1]) ? 'Same' : ''; sec = ''; continue; }
+    if ((m = l.match(/^confidence\s*[:\-–]\s*(.*)$/i))) { const c = (m[1].match(/high|medium|low/i) || [''])[0]; P.confidence = c ? c[0].toUpperCase() + c.slice(1).toLowerCase() : ''; continue; }
+    if ((m = l.match(/^reason\s*[:\-–]\s*(.*)$/i))) { P.reason = m[1].trim(); sec = ''; continue; }
+    if ((m = l.match(/^hotel\s*(\d)\b\s*(?:[-–—:]\s*(.*))?$/i))) { cur = { n: +m[1], name: (m[2] || '').trim(), sites: {} }; P.hotels.push(cur); sec = 'hotel'; continue; }
+    if ((m = l.match(/^double web\s*[:\-–]\s*(.*)$/i))) { sec = 'dw'; if (!/^none\b/i.test(m[1].trim()) && urls(m[1]).length) P.doubleWeb.push({ site: siteIn(m[1]), urls: urls(m[1]), text: m[1] }); continue; }
+    if ((m = l.match(/^also known as\s*[:\-–]\s*(.*)$/i))) { sec = 'aka'; P.akaSeen = true; item(P.aka, m[1]); continue; }
+    if ((m = l.match(/^possible,?\s*not confirmed\s*[:\-–]\s*(.*)$/i))) { sec = 'pos'; item(P.possible, m[1]); continue; }
+    if ((m = l.match(/^proof links?\s*[:\-–]\s*(.*)$/i))) { sec = 'proof'; item(P.proof, m[1]); continue; }
+    if ((m = l.match(/^manual check recommended\s*[:\-–]\s*(.*)$/i))) { P.manual = m[1].trim(); continue; }
+    if (sec === 'hotel' && (m = l.match(/^-?\s*(booking(?:\.com)?|expedia|hotels\.com)\s*[:\-–]\s*(.*)$/i))) {
+      const s = siteIn(m[1]); cur.sites[s] = { text: m[2], urls: urls(m[2]), notFound: /not found/i.test(m[2]) && !urls(m[2]).length, dw: /double web/i.test(m[2]) }; continue; }
+    if (sec === 'aka') item(P.aka, l); else if (sec === 'pos') item(P.possible, l); else if (sec === 'proof') item(P.proof, l);
+    else if (sec === 'dw' && urls(l).length) P.doubleWeb.push({ site: siteIn(l), urls: urls(l), text: l });
+  }
+  return P;
+}
+
+// MapMate's check of the parsed answer -> one row in the audit's own result format (only verified links are put in it)
+function mmAiCheck(P, hs) {
+  const ok = [], bad = [], seen = new Set();
+  const forH = {};   // url -> the hotels the AI gave it for
+  const add = (c, ctx, k) => { if (k != null) (forH[c.url] = forH[c.url] || new Set()).add(k); if (seen.has(c.url)) return; seen.add(c.url); (c.ok ? ok : bad).push({ ...c, ctx }); };
+  P.hotels.forEach(h => Object.entries(h.sites).forEach(([s, x]) => x.urls.forEach(u => add(mmLinkCheck(u, s, hs, h.n - 1), `Hotel ${h.n}, ${s}`, h.n - 1))));
+  P.doubleWeb.forEach(x => x.urls.forEach(u => add(mmLinkCheck(u, x.site || null, hs, null), 'Double web')));
+  const akaOk = [], other = [];
+  [['aka', P.aka], ['possible', P.possible], ['proof', P.proof]].forEach(([kind, arr]) => arr.forEach(x => x.urls.forEach(u => {
+    const [s] = mmListingId(u), c = s ? mmLinkCheck(u, null, hs, null) : { url: u, site: cmpHost(u), ok: false, why: 'MapMate cannot open this page to check it' };
+    if (seen.has(u)) return; seen.add(u);
+    if (c.ok && kind === 'aka') akaOk.push({ url: u, site: c.site, whatItShows: `Also known as ${x.name}${x.what ? ' - ' + x.what : ''} (from the AI; property page checked)` });
+    else if (c.ok) ok.push({ ...c, ctx: kind === 'proof' ? 'Proof link' : 'Possible name' });
+    else other.push({ ...c, ctx: kind === 'aka' ? `Also known as: ${x.name}` : kind === 'possible' ? `Possible name: ${x.name}` : `Proof: ${x.what || x.name}` });
+  })));
+  const listings = ok.filter(c => MM_SITES3.includes(c.site) && c.id).map(c => ({ site: c.site, url: c.url, id: c.id, name: `${cmpHost(c.url)}`, address: `Verified · ${forH[c.url] && forH[c.url].size > 1 ? 'given for both hotels' : 'hotel ' + (c.hotel + 1)}`, forMaster: '' }));
+  const uniq = [], ids = new Set(); listings.forEach(l => { const k = l.site + l.id; if (!ids.has(k)) { ids.add(k); uniq.push(l); } });
+  const dwAll = MM_SITES3.map(s => { const ls = uniq.filter(l => l.site === s); return ls.length >= 2 ? { site: s, count: ls.length, kind: 'separate listings, verified by MapMate', listings: ls } : null; }).filter(Boolean);
+  const both = ok.some(c => c.id && MM_SITES3.includes(c.site) && ((forH[c.url] && forH[c.url].has(0) && forH[c.url].has(1)) || [0, 1].every(k => mmSlugHotel(c.url, [hs[k]], 0) === 0)));
+  let v = P.verdict, manual = '';
+  if (dwAll.length && v !== 'Different') { manual = `the AI said ${v || 'nothing'}, but ${dwAll[0].site} has ${dwAll[0].count} separate listings`; v = 'Different'; }
+  if (!v) { v = both || akaOk.length ? 'Same' : 'Different'; manual = manual || 'the AI answer has no clear verdict'; }
+  if (!manual && P.cannot) manual = 'the AI could not browse the web';
+  if (!manual && P.manual) manual = P.manual;
+  if (!manual && P.confidence === 'Low') manual = P.reason || 'the AI was not sure';
+  const wrong = bad.find(c => /not one of these hotels/.test(c.why));
+  if (!manual && wrong) manual = `the AI gave a ${wrong.site} link for another hotel`;
+  if (!manual && P.doubleWeb.length && !dwAll.length) manual = "the AI's double web links could not be verified";
+  if (!manual && !ok.length && !akaOk.length) manual = bad.length + other.length ? "none of the AI's links could be verified" : 'the AI gave no links';
+  if (!manual && v === 'Same' && !both && !akaOk.length && !(P.reason && /identical|same name and address|exactly the same/i.test(P.reason))) manual = 'no verified link shows they are one property';
+  const siteStatus = {}; MM_SITES3.forEach(s => { siteStatus[s] = uniq.some(l => l.site === s) ? 'found' : P.hotels.every(h => !h.sites[s] || h.sites[s].notFound) ? 'not found (AI)' : 'link not verified'; });
+  const data = { reasonShort: P.reason || '(the AI gave no reason)', confidence: manual ? 'Low' : (P.confidence || 'Medium'), manualReason: manual, listings: uniq, siteStatus,
+    doubleWeb: dwAll[0] || null, doubleWebAll: dwAll, aka: akaOk, links: ok.filter(c => !MM_SITES3.includes(c.site)).map(c => ({ url: c.url, site: c.site, whatItShows: c.ctx })), scenario: 'From AI (checked by MapMate)',
+    searches: P.akaSeen ? ['also known as (searched by the AI)'] : [] };
+  return { row: { verdict: v, data }, ok, bad: bad.concat(other), v, manual, conf: data.confidence };
+}
+
+const mmAuditLine = (ai, au) => !au || !au.verdict ? 'No MapMate full audit result for this pair yet, so there is nothing to compare with.'
+  : ai === au.verdict ? `The AI and the audit agree: ${ai}.` : `AI says ${ai}, audit says ${au.verdict} - check the proof links.`;
+function mmAiResultHtml(hs, P, C, au, aiName, savedAt) {
+  const R = { hs, pairs: [{ i: 0, j: 1 }] }, lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const vOk = C.ok.filter(c => c.site), card = cmpAudHtml(R, [C.row], { title: 'From AI (checked by MapMate)', sub: `${aiName ? aiName + ' answer' : 'AI answer'}${savedAt ? ' · saved ' + fmtDT(savedAt) : ''} · links checked with the audit's property-page rule`, saved: true, noFix: true, noAi: true, only: 0 });
+  const cmp = `<div class="pline mmaicmp ${au && au.verdict && au.verdict !== C.v ? 'mis' : ''}"><b>${esc(mmAuditLine(C.v, au))}</b>${au && au.at ? ` <span class="sub">(audit of ${esc(fmtDT(au.at))})</span>` : ''}</div>`;
+  const links = `<div class="pline"><b>Every link in the AI's answer</b> <span class="sub">(Verified = a real ${MM_SITES3.join(' / ')} property page whose name matches the hotel; MapMate cannot open the pages, so open them to confirm)</span><br>${
+    vOk.map(c => `<span class="okm">Verified</span> ${lk(c.url, `${c.site}${c.id ? ' ' + c.id : ''}`)} <span class="sub">${esc(c.ctx)} · hotel ${c.hotel + 1}</span>`).concat(
+    C.bad.map(c => `<span class="mis">Not verified</span> ${lk(c.url, c.site || cmpHost(c.url))} <span class="sub">${esc(c.ctx)} · ${esc(c.why)}</span>`)).join('<br>') || '<span class="sub">The answer has no links.</span>'}</div>`;
+  const warn = P.cannot ? '<div class="mmmanual">The AI said it cannot browse the web. Turn on its web search and ask again.</div>' : '';
+  return `<div class="mmaires"><div class="mmph"><b>AI answer, checked by MapMate</b> <button type="button" class="link mmfl" data-fold="aires" data-what="result"></button></div><div data-foldbox="aires">${cmp}${warn}${card}${links}</div></div>`;
+}
+
+async function mmAiPaste(hs, mode, saved) {
+  hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return;
+  const key = cmpPKey(hs[0], hs[1]);
+  await modal({ title: saved ? 'Saved AI answer' : "Paste the AI's answer", body: `<div class="mmaipaste">
+      <div class="sub">${hs.map((h, k) => `${k + 1}. ${esc(h.HotelName)} <span class="sub">${esc(h.CityName || '')}</span>`).join('<br>')}</div>
+      ${saved ? '' : `<div class="mmph"><b>Paste box</b> <button type="button" class="link mmfl" data-fold="aipaste" data-what=""></button></div><div data-foldbox="aipaste"><label class="f">Which AI <select id="mmaiwho"><option>ChatGPT</option><option>Gemini</option><option>Claude</option><option>Duck.ai</option><option>Other</option></select></label>
+      <label class="f">The AI's whole answer <textarea id="mmaitext" rows="9" placeholder="Copy the AI's whole answer (Verdict, Confidence, Reason, the links...) and paste it here."></textarea></label>
+      <div><button type="button" id="mmaigo">Check the answer</button> <span class="sub">Saved in your History. Does not count in the daily full-audit limit.</span></div></div>`}
+      <div id="mmaiout"></div><div class="msg bad merr"></div></div>`,
+    buttons: [{ label: 'Close', cls: 'ghost', value: null }],
+    onOpen: root => {
+      root.querySelector('.modal').classList.add('wide');
+      const out = root.querySelector('#mmaiout'); mmFoldApply();
+      const show = async (text, who, at, auSaved) => {
+        const P = mmAiParse(text), C = mmAiCheck(P, hs);
+        let au = auSaved || null;
+        const live = CMP_AUD.R && CMP_AUD.rows.length && CMP_AUD.R.pairs.findIndex(p => cmpPKey(CMP_AUD.R.hs[p.i], CMP_AUD.R.hs[p.j]) === key);
+        if (!au && live != null && live >= 0 && CMP_AUD.rows[live]) au = { verdict: mmLean(CMP_AUD.rows[live], CMP_AUD.R, CMP_AUD.R.pairs[live]).v };
+        if (!au) au = await rpc('mapmate_ai_audit_for', { p_key: key }).catch(() => null);
+        out.innerHTML = mmAiResultHtml(hs, P, C, au, who, at); mmFoldApply();
+        out.querySelectorAll('[data-audcp]').forEach(b => b.onclick = () => mmCopy(b.dataset.audcp).then(() => toast('Copied')));
+        return { P, C, au };
+      };
+      if (saved) { show(saved.answer, saved.ai, saved.created_at, saved.audit_verdict ? { verdict: saved.audit_verdict } : null); return; }
+      root.querySelector('#mmaigo').onclick = async () => {
+        const text = root.querySelector('#mmaitext').value, who = root.querySelector('#mmaiwho').value;
+        if (text.trim().length < 20) { root.querySelector('.merr').textContent = "Paste the AI's whole answer first."; return; }
+        root.querySelector('.merr').textContent = '';
+        const { P, C, au } = await show(text, who);
+        try {
+          await rpc('mapmate_ai_save', { p_pair_key: key, p_names: hs.map(h => h.HotelName), p_ai: who, p_verdict: C.v, p_confidence: C.conf, p_manual: C.manual || null, p_answer: text.slice(0, 20000),
+            p_parsed: { verdict: P.verdict, confidence: P.confidence, verified: C.ok.length, notVerified: C.bad.length, mode: mode || MODE, hotels: hs.map(h => ({ HotelName: h.HotelName, CityName: h.CityName || '' })) } });
+          toast('Checked and saved in your History'); mmAiSavedBar();
+        } catch (e) { toast('Checked, but not saved: ' + e.message); }
+      };
+    } });
+}
+// saved AI answers for the hotels on the Compare page (everyone's), shown under the Check with AI bar
+async function mmAiSavedBar() {
+  const b = $('mmaisaved'); if (!b) return;
+  const hs = CMP.hotels.map(mmHotel).filter(Boolean); if (hs.length < 2) { b.innerHTML = ''; return; }
+  const key = cmpPKey(hs[0], hs[1]);
+  let rows = []; try { rows = await rpc('mapmate_ai_list', { p_keys: [key] }); } catch (e) { b.innerHTML = ''; return; }
+  MM_AISAVED = rows || [];
+  b.innerHTML = MM_AISAVED.length ? `<div class="mmaisv"><b>Saved AI answers for this pair:</b> ${MM_AISAVED.slice(0, 5).map((r, n) => `<button type="button" class="link" data-mmaisv="${n}">${esc(r.ai || 'AI')} · ${esc(r.verdict || '?')} · ${esc(r.name || r.email)} · ${esc(fmtDT(r.created_at))}</button>`).join(' ')}</div>` : '';
+  b.querySelectorAll('[data-mmaisv]').forEach(x => x.onclick = () => mmAiPaste(hs, MODE, MM_AISAVED[+x.dataset.mmaisv]));
+}
+let MM_AISAVED = [];
+// History: the saved AI answers (mine; everyone's on All history). Hide only hides an entry from my own view.
+async function mmAiHistHtml(all, hidden, q) {
+  let rows = []; try { rows = await rpc('mapmate_ai_list', { p_all: !!all, p_hidden: !!hidden }); } catch (e) { return ''; }
+  const f = String(q || '').toLowerCase(); if (f) rows = rows.filter(r => [...(r.names || []), r.name, r.email, r.ai].join(' ').toLowerCase().includes(f));
+  if (!rows.length) return '';
+  MM_AIHIST = rows;
+  const mine = r => ME && r.email === ME.email;
+  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer"; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
+    <div data-foldbox="aihist${all ? 'all' : ''}"><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>AI</th><th>Result</th><th>Audit</th><th></th></tr></thead><tbody>${rows.map((r, n) => `<tr class="${r.hidden ? 'mmhid' : ''}">
+    <td>${esc(fmtDT(r.created_at))}${r.hidden ? '<br><span class="sub">hidden</span>' : ''}</td>${all ? `<td>${esc(r.name || r.email)}</td>` : ''}<td>${(r.names || []).map((h, k) => `${k + 1}. ${esc(h)}`).join('<br>')}</td><td>${esc(r.ai || '')}</td>
+    <td>${mmVerdChips([{ verdict: r.verdict }])}${r.manual ? '<br><span class="mis">Manual check recommended</span>' : ''}</td><td>${r.audit_verdict ? mmVerdChips([{ verdict: r.audit_verdict }]) + (r.audit_verdict !== r.verdict ? '<br><span class="mis">differs</span>' : '') : '<span class="sub">none yet</span>'}</td>
+    <td class="mmact"><button class="sm" data-aih="${n}">Open</button>${mine(r) ? `<button class="sm ghost" data-aihh="${n}">${r.hidden ? 'Unhide' : 'Hide'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+}
+let MM_AIHIST = [];
+function mmAiHistWire(box, reload) {
+  box.querySelectorAll('[data-aih]').forEach(b => b.onclick = () => { const r = MM_AIHIST[+b.dataset.aih]; if (!r) return;
+    const hs = ((r.parsed || {}).hotels || []).length ? r.parsed.hotels : (r.names || []).map(n => ({ HotelName: n, CityName: '' }));
+    mmAiPaste(hs, (r.parsed || {}).mode, r); });
+  box.querySelectorAll('[data-aihh]').forEach(b => b.onclick = async () => { const r = MM_AIHIST[+b.dataset.aihh]; if (!r) return;
+    try { await rpcSave('mapmate_ai_hide', { p_id: r.id, p_hidden: !r.hidden }, r.hidden ? 'Shown again' : 'Hidden from your view (not deleted)'); } catch (e) { return; } reload && reload(); });
+}
 
 // ---------- MapMate: session, Compare wiring, free check, history and admin pages ----------
 const MM_V2DB = { same: 'Same', diff: 'Different', manual: 'Different' };
@@ -2710,7 +2935,8 @@ setInterval(mmRunTick, 500);
 function mmAiBar() {   // Check with AI for the hotels typed on the Compare page, before or without running anything
   const b = $('mmaibar'); if (!b) return;
   const hs = CMP.hotels.map(mmHotel).filter(Boolean);
-  b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') : ''; mmWire(b);
+  b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') + '<div id="mmaisaved"></div>' : ''; mmWire(b); mmFoldApply();
+  clearTimeout(mmAiBar.t); mmAiBar.t = setTimeout(mmAiSavedBar, 600);
 }
 function mmMainHtml(R0) { return mmIdsHtml(R0) + mmMainHtml0(R0); }
 function mmMainHtml0(R0) {
@@ -2749,9 +2975,9 @@ function mmPromptHotel(h, k) {
   const links = Object.values((CMP.hotels[k] && CMP.hotels[k].links) || {}).filter(Boolean);
   return `Hotel ${k + 1}\n` + f.map(([l, v]) => `- ${l}: ${v}`).join('\n') + (links.length ? `\n- Listing links given by the user: ${links.join(' ')}` : '');
 }
-function mmPrompt(hs, mode) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history)
+function mmPrompt(hs, mode, ai) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history); ai: which AI (its own first line)
   const n = hs.length, rej = (mode || MODE) === 'rej', oyo = hs.some(h => MM_OYO_RX.test(h.HotelName || ''));
-  return `You are checking hotel records for a hotel-mapping audit. Decide if ${n === 2 ? 'these 2 hotels are' : 'these ' + n + ' hotels are'} the same property. Follow the rules exactly and answer only in the format at the end.
+  return mmAiFirst(ai) + `You are checking hotel records for a hotel-mapping audit. Decide if ${n === 2 ? 'these 2 hotels are' : 'these ' + n + ' hotels are'} the same property. Follow the rules exactly and answer only in the format at the end.
 
 ${hs.map((h, k) => mmPromptHotel(h, k)).join('\n\n')}
 ${rej ? '\nThe team kept these as separate hotels. Check if they are really one hotel.\n' : ''}
@@ -2798,15 +3024,19 @@ If the evidence is weak, add one last line: Manual check recommended: <short rea
 }
 function mmAiHtml(hs, label, conf, title, mode) {
   hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return '';
-  const unsure = /^low$/i.test(conf || '');
-  const pr = mmPrompt(hs, mode), q = encodeURIComponent(pr);
+  const unsure = /^low$/i.test(conf || ''), id = 'ai' + (++MM_AIN); MM_AIHS[id] = { hs, mode };
+  const pr = mmPrompt(hs, mode);
   const g = encodeURIComponent(hs.map(h => `"${h.HotelName}"`).join(' ') + ' ' + ((hs.find(h => h.CityName) || {}).CityName || '') + ' booking.com OR expedia OR hotels.com');
-  // Claude and ChatGPT take the prompt in the link; Gemini and Duck.ai do not, so the prompt is copied and the person pastes it
-  const ai = (name, url, pre) => `<a class="sm btn ghost" href="${url}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="${name}"${pre ? '' : ' data-paste="1"'}>Open in ${name}</a>`;
-  return `<div class="mmai${unsure ? ' unsure' : ''}"><span class="mmaih">${title ? esc(title) : unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span>
-    ${ai('Claude', `https://claude.ai/new?q=${q}`, true)}${ai('ChatGPT', `https://chatgpt.com/?q=${q}`, true)}${ai('Gemini', 'https://gemini.google.com/app', false)}${ai('Duck.ai', 'https://duck.ai/', false)}
-    <a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Search on Google</a>
-    <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button></div>`;
+  // Claude and ChatGPT take the prompt in the link; Gemini and Duck.ai do not, so the prompt is copied and the person pastes it.
+  // Each AI gets its own first line (turn on / use web search) and a short tip under its button.
+  const ai = (name, url, pre) => { const p = mmPrompt(hs, mode, name), q = encodeURIComponent(p);
+    return `<span class="mmaib"><a class="sm btn ghost" href="${pre ? url + q : url}" target="_blank" rel="noopener" data-mmaicp="${esc(p)}" data-ai="${name}"${pre ? '' : ' data-paste="1"'}>Open in ${name}</a><span class="mmaitip">${esc(MM_AI_TIP[name])}</span></span>`; };
+  return `<div class="mmai${unsure ? ' unsure' : ''}"><div class="mmaitop"><span class="mmaih">${title ? esc(title) : unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span> <button type="button" class="link mmfl" data-fold="aibar" data-what=""></button></div>
+    <div data-foldbox="aibar"><div class="mmaibtns">${ai('Claude', 'https://claude.ai/new?q=', true)}${ai('ChatGPT', 'https://chatgpt.com/?q=', true)}${ai('Gemini', 'https://gemini.google.com/app', false)}${ai('Duck.ai', 'https://duck.ai/', false)}</div>
+    <div class="mmaibtns"><a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Search on Google</a>
+    <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button>
+    <button type="button" class="sm" data-mmpaste="${id}">Paste the AI's answer</button></div>
+    <div class="sub mmainote">Without web search the AI can give a wrong answer. Paste its answer back here: MapMate checks every link with the audit's property-page check.</div></div></div>`;
 }
 async function mmCopy(t) {   // clipboard, with an old-browser fallback
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
@@ -2814,6 +3044,7 @@ async function mmCopy(t) {   // clipboard, with an old-browser fallback
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.reuse = null; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
+  root.querySelectorAll('[data-mmpaste]').forEach(b => b.onclick = () => { const x = MM_AIHS[b.dataset.mmpaste]; if (x) mmAiPaste(x.hs, x.mode); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
   // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
   root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { mmCopy(a.dataset.mmaicp).then(ok => { if (ok) toast(a.dataset.paste ? 'Prompt copied, paste it (Ctrl+V)' : `Prompt copied. If the ${a.dataset.ai} box is empty, paste it (Ctrl+V).`); else if (a.dataset.paste) prompt('Copy the prompt, then paste it (Ctrl+V):', a.dataset.mmaicp); }); }));
@@ -2889,8 +3120,10 @@ const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' 
 const mmVerdChips = vs => (vs || []).map(x => { const v = x.verdict === 'Same' ? 'Same' : x.verdict === 'Different' ? 'Different' : (x.verdict || '?'); return `<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}" title="${esc(x.confidence ? 'Confidence: ' + x.confidence : '')}">${esc(v)}</span>${x.manual ? ` <span class="mmchk" title="${esc('Manual check recommended: ' + x.manual)}">check</span>` : ''}`; }).join(' ');
 async function pgHistory(all) {
   const box = $(all ? 'allhistBody' : 'histBody');
-  box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="hl sub">Loading…</div>`;
+  box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="mmaihw"></div><div class="hl sub">Loading…</div>`;
+  const loadAi = async () => { const w = box.querySelector('.mmaihw'); if (!w) return; w.innerHTML = await mmAiHistHtml(all, H.hidden, H.q); mmAiHistWire(w, loadAi); mmFoldApply(); };
   const load = async () => {
+    loadAi();
     let rows; try { rows = await rpc('mapmate_history', { p_q: H.q, p_hidden: H.hidden, p_all: all, p_limit: 300 }); } catch (e) { box.querySelector('.hl').textContent = e.message; return; }
     // a full audit that finished while nobody had it open: save its result now (the runner does not call MapMate)
     const stale = rows.filter(c => ['queued', 'running'].includes(c.status)).slice(0, 10);

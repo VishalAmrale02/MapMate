@@ -10,8 +10,8 @@ const mmWhyShort = d => String(d.reasonShort || d.scenario || 'the audit could n
 function mmLean(row, R, p) {
   const d = (row && row.data) || {}, v = L(row && row.verdict), dw = d.doubleWeb, dwc = dw ? +dw.count || 0 : 0;
   if (v === 'Same' || v === 'Different') {
-    const conf = d.confidence || (dwc >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High');
-    return { v, conf, lean: false, manual: conf === 'Low' ? mmWhyShort(d) : '' };
+    const conf = d.manualReason ? 'Low' : d.confidence || (dwc >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High');
+    return { v, conf, lean: false, manual: d.manualReason || (conf === 'Low' ? mmWhyShort(d) : '') };
   }
   let s = MM_SUGV[d.auditSuggestion] || MM_SUGV[(d.suggestion || {}).decision];
   if (!s && dwc >= 2) s = dw.kind === 'identical' ? 'Same' : 'Different';
@@ -46,8 +46,8 @@ function mmAkaHtml(R, p, d) {
   const M = mmAkaModel(R, p, d), a = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
   const li = x => `${x.name ? `<b>${esc(x.name)}</b> ` : ''}${a(x.url, x.src)}${x.text || x.who ? ` <span class="sub">${esc([x.text, x.who].filter(Boolean).join(' · '))}</span>` : ''}`;
   const none = M.searched ? '<span class="sub">Searched, nothing found</span>' : `<span class="${M.oyo ? 'mis' : 'sub'}">No also-known-as search was recorded for this pair${M.oyo ? ' (required for OYO / Capital O: use Check with AI below)' : ''}</span>`;
-  return `<div class="pline mmaka"><b>Also / formerly known as:</b>${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}<br>${!M.sure.length && !M.maybe.length ? none
-    : (M.sure.length ? `<div><span class="okm">Confirmed</span><br>${M.sure.map(li).join('<br>')}</div>` : '') + (M.maybe.length ? `<div><span class="mmmaybe">Possible, please confirm</span><br>${M.maybe.map(li).join('<br>')}</div>` : '')}</div>`;
+  return `<div class="pline mmaka"><b>Also / formerly known as:</b>${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''} <button type="button" class="link mmfl" data-fold="aka" data-what=""></button><div data-foldbox="aka">${!M.sure.length && !M.maybe.length ? none
+    : (M.sure.length ? `<div><span class="okm">Confirmed</span><br>${M.sure.map(li).join('<br>')}</div>` : '') + (M.maybe.length ? `<div><span class="mmmaybe">Possible, please confirm</span><br>${M.maybe.map(li).join('<br>')}</div>` : '')}</div></div>`;
 }
 function mmAkaText(R, p, d) {
   const M = mmAkaModel(R, p, d), one = x => `${x.name || x.src} ${x.url}${x.who ? ' (' + x.who + ')' : ''}`;
@@ -95,8 +95,8 @@ function mmSitesHtml(R, p, d) {
   const one = h => `<div class="mmsite"><div class="mmsiteh">${h.k + 1}. ${esc(h.name)}</div><table class="kp mmsitet"><tbody>
     ${h.sites.map(s => `<tr><th>${s.dw ? `<span class="dwred">${esc(s.site)}</span>` : esc(s.site)}</th><td>${s.found.length ? `<span class="okm">Found</span>${s.dw ? ' <span class="dwred">double web</span>' : ''}<br>${s.found.map(f => `${a(f.url, f.label)}${f.sub ? ` <span class="sub">${esc(f.sub)}</span>` : ''}`).join('<br>')}` : `<span class="sub">${esc(s.status)}</span>`}</td></tr>`).join('')}
     <tr><th>Also known as${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}</th><td>${akaCell(h)}</td></tr></tbody></table></div>`;
-  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Free check: the 3 booking sites are searched only in the full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span></div><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
-    ${M.other.length ? `<div class="pline"><b>Found on other sites</b> <span class="sub">(not one of the 3 main sites)</span><br>${M.other.map(x => `${a(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}</div>`;
+  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Free check: the 3 booking sites are searched only in the full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span> <button type="button" class="link mmfl" data-fold="sites" data-what="websites"></button></div><div data-foldbox="sites"><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
+    ${M.other.length ? `<div class="pline"><b>Found on other sites</b> <span class="sub">(not one of the 3 main sites)</span><br>${M.other.map(x => `${a(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}</div></div>`;
 }
 function mmSitesText(R, p, d) {
   const M = mmSitesModel(R, p, d);
