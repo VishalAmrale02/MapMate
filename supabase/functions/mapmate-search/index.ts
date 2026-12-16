@@ -1,5 +1,5 @@
 // MapMate free web-search helper (extra only; never used for the verdict).
-// Keys live in Supabase Edge Function secrets, never in the browser: GOOGLE_CSE_KEY + GOOGLE_CSE_CX, TAVILY_API_KEY, EXA_API_KEY, BRAVE_API_KEY.
+// Keys live in Supabase Edge Function secrets, never in the browser: GOOGLE_CSE_KEY + GOOGLE_CSE_CX, TAVILY_API_KEY, EXA_API_KEY.
 // Each search goes to the first source in the chain that has a key and free budget left today (budgets: mapmate_search_take);
 // a source that fails is skipped for the rest of the request. No key or no budget anywhere: returns { off: true } and the audit carries on.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -23,10 +23,6 @@ const SOURCES: Src[] = [
       body: JSON.stringify({ query: q, numResults: 8, ...(ota ? { includeDomains: OTA } : {}) }) });
     if (!r.ok) throw new Error('exa ' + r.status); const j = await r.json();
     return (j.results || []).map((x: any) => ({ url: x.url, title: x.title || '', snippet: (x.text || x.summary || '').slice(0, 300) })); } },
-  { name: 'brave', ok: () => !!env('BRAVE_API_KEY'), run: async (q) => {
-    const r = await fetch(`https://api.search.brave.com/res/v1/web/search?count=10&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json', 'X-Subscription-Token': env('BRAVE_API_KEY') } });
-    if (!r.ok) throw new Error('brave ' + r.status); const j = await r.json();
-    return ((j.web || {}).results || []).map((x: any) => ({ url: x.url, title: x.title || '', snippet: (x.description || '').replace(/<[^>]+>/g, '') })); } },
 ];
 async function rpc(apikey: string, fn: string, args: unknown) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey, Authorization: 'Bearer ' + apikey, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });

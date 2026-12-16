@@ -11,9 +11,9 @@ alter table mapmate_search_usage enable row level security;
 revoke all on mapmate_search_usage from anon, authenticated;
 
 -- Settings (MapMate's own table): 2 running per person, 25 Compare jobs at the audit runner at once, web-search budget
--- daily budgets = each source's free monthly quota / 30 (google: 100 a day, only if a key exists)
+-- daily budgets = each source's free monthly quota / 30 (Tavily and Exa; Google 100 a day only if a key exists; no source that needs a card)
 insert into mapmate_settings(key, value) values ('per_user_running', '2'), ('compare_parallel', '25'), ('search_per_compare', '3'),
-  ('search_daily_google', '100'), ('search_daily_tavily', '33'), ('search_daily_exa', '33'), ('search_daily_brave', '33')
+  ('search_daily_google', '100'), ('search_daily_tavily', '33'), ('search_daily_exa', '33')
 on conflict (key) do update set value = excluded.value, updated_at = now();
 
 -- Release waiting Compares to the audit runner: round-robin between people, at most per_user_running each, at most compare_parallel in total.
@@ -180,7 +180,7 @@ returns jsonb language plpgsql security definer set search_path to 'public' as $
 declare u mapmate_users; lim int; per int; cur int; got int; d date := (now() at time zone 'Asia/Kolkata')::date;
 begin
   u := mapmate__me(p_token);
-  if p_source not in ('google', 'tavily', 'exa', 'brave') then raise exception 'bad source'; end if;
+  if p_source not in ('google', 'tavily', 'exa') then raise exception 'bad source'; end if;
   lim := mapmate__setting('search_daily_' || p_source, 0); per := mapmate__setting('search_per_compare', 3);
   insert into mapmate_search_usage(day, source) values (d, p_source) on conflict (day, source) do nothing;
   select used into cur from mapmate_search_usage where day = d and source = p_source for update;
@@ -195,7 +195,7 @@ returns jsonb language plpgsql security definer set search_path to 'public' as $
 declare u mapmate_users; d date := (now() at time zone 'Asia/Kolkata')::date;
 begin
   u := mapmate__me(p_token);
-  if p_source not in ('google', 'tavily', 'exa', 'brave') then raise exception 'bad source'; end if;
+  if p_source not in ('google', 'tavily', 'exa') then raise exception 'bad source'; end if;
   insert into mapmate_search_usage(day, source, failed) values (d, p_source, 1) on conflict (day, source) do update set failed = mapmate_search_usage.failed + 1;
   return jsonb_build_object('ok', true);
 end $$;
@@ -221,7 +221,7 @@ begin
        'used', coalesce((select used from mapmate_search_usage where day = d and source = s), 0),
        'failed', coalesce((select failed from mapmate_search_usage where day = d and source = s), 0),
        'month_used', coalesce((select sum(used) from mapmate_search_usage where source = s and day >= date_trunc('month', d)), 0)) order by o)
-     from unnest(array['google', 'tavily', 'exa', 'brave']) with ordinality t(s, o)));
+     from unnest(array['google', 'tavily', 'exa']) with ordinality t(s, o)));
 end $$;
 
 -- Admin Settings page: allow the new settings (same function as before, 6 keys added to the allowed list)
@@ -231,7 +231,7 @@ declare a mapmate_users;
 begin
   a := mapmate__admin(p_token);
   if p_key not in ('daily_limit', 'admin_daily_limit', 'fast_daily_limit', 'queue_limit', 'per_user_running', 'wait_start_min', 'wait_done_min', 'session_days', 'max_hotels', 'trust_users', 'trust_ratio', 'self_join_per_hour',
-                   'compare_parallel', 'search_per_compare', 'search_daily_google', 'search_daily_tavily', 'search_daily_exa', 'search_daily_brave') then raise exception 'unknown setting'; end if;
+                   'compare_parallel', 'search_per_compare', 'search_daily_google', 'search_daily_tavily', 'search_daily_exa') then raise exception 'unknown setting'; end if;
   if p_value < 0 or p_value > 1000 or (p_key = 'max_hotels' and (p_value < 2 or p_value > 4)) or (p_key in ('trust_users', 'per_user_running', 'session_days', 'compare_parallel') and p_value < 1) then raise exception 'MAPMATE_RANGE: value out of range'; end if;
   update mapmate_settings set value = to_jsonb(p_value), updated_by = a.email, updated_at = now() where key = p_key;
 end $$;

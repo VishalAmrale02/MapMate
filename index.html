@@ -1185,7 +1185,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-16-0633';
+const BUILD = 'mapmate-2026-12-16-0636';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -3271,7 +3271,6 @@ const MM_SET = [
   ['search_per_compare', 'Web searches per Compare (extra)', 'The free web-search helper uses at most this many searches per Compare.'],
   ['search_daily_tavily', 'Tavily searches per day', 'Free plan: 1,000 a month (about 33 a day).'],
   ['search_daily_exa', 'Exa searches per day', 'Free monthly credit (about 33 a day).'],
-  ['search_daily_brave', 'Brave searches per day', 'Monthly free credit (about 33 a day); needs a card on the Brave account.'],
   ['search_daily_google', 'Google searches per day', '100 a day free, only for an existing Programmable Search key (closed to new accounts).'],
   ['max_hotels', 'Hotels per Compare (2 to 4)', 'The audit runner takes up to 4 hotels in one job.'],
   ['trust_users', 'Users needed for a trusted result', 'Different users who must agree.'],
@@ -3330,7 +3329,7 @@ async function mmSearchQuota(qb) {   // the free web-search helper: today's use 
   qb.innerHTML = '<h3 class="mmh3">Web search helper (extra), free quota today</h3><div class="sub">Loading…</div>';
   let q, k = {}; try { q = await rpc('mapmate_search_quota'); } catch (e) { qb.innerHTML = ''; return; }
   try { const { data } = await sb.functions.invoke('mapmate-search', { body: { status: true } }); (data && data.sources || []).forEach(x => k[x.source] = x.key); } catch (e) {}
-  const NM = { google: 'Google Programmable Search', tavily: 'Tavily', exa: 'Exa', brave: 'Brave Search' };
+  const NM = { google: 'Google Programmable Search', tavily: 'Tavily', exa: 'Exa' };
   qb.innerHTML = `<h3 class="mmh3">Web search helper (extra), free quota today</h3><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Source (in order)</th><th>Key</th><th>Used today</th><th>Left today</th><th>Failed today</th><th>This month</th></tr></thead><tbody>${(q.sources || []).map(x =>
     `<tr><td>${esc(NM[x.source] || x.source)}</td><td>${k[x.source] ? 'set' : '<span class="sub">not set</span>'}</td><td>${x.used} / ${x.daily_limit}</td><td><b>${Math.max(0, x.daily_limit - x.used)}</b></td><td>${x.failed}</td><td>${x.month_used}</td></tr>`).join('')}</tbody></table></div>
     <div class="sub">At most ${q.per_compare} searches per Compare. When every source is used up for the day, the helper switches itself off and the audit carries on as normal. OpenStreetMap, Wikidata and Wikipedia need no key.</div>`;
