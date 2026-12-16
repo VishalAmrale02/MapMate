@@ -39,7 +39,9 @@ function mmSlugHotel(url, hs, prefer) {
   let p = ''; try { p = decodeURIComponent(new URL(url).pathname); } catch (e) { return null; }
   const w = new Set(mmFoldW(p).filter(t => !/^\d+$/.test(t) && !/^(ho|h|p)\d+$/.test(t) && !MM_NAME_STOP.has(t) && t.length >= 2));
   if (!w.size) return null;
-  const score = hs.map(h => { const t = mmFoldW(h.HotelName).filter(x => x.length >= 3 && !MM_NAME_STOP.has(x) && !/^\d+$/.test(x)); return t.length ? t.filter(x => w.has(x)).length / t.length : 0; });
+  // the name's longest word (its most telling one, e.g. "corvatsch" in "Hotel Corvatsch Chile") must be in the link, and at least half of its words
+  const score = hs.map(h => { const t = mmFoldW(h.HotelName).filter(x => x.length >= 3 && !MM_NAME_STOP.has(x) && !/^\d+$/.test(x)); if (!t.length) return 0;
+    const key = t.reduce((a, b) => b.length > a.length ? b : a); return w.has(key) ? t.filter(x => w.has(x)).length / t.length : 0; });
   if (prefer != null && score[prefer] >= 0.5) return prefer;
   const best = score.indexOf(Math.max(...score));
   return score[best] >= 0.5 ? best : -1;
