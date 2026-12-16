@@ -254,8 +254,7 @@ async function cmpAudStart(R) {
   if (previousOf && (st.previous || []).some(Boolean)) MM.prev = st.previous;
   if (!st.ok) { CMP_AUD.st = { status: 'none' }; cmpPaint(); mmStartFree(st.reason, gen); return; }
   try {
-    // coordinates from OpenStreetMap when the quick look already found the hotel itself (approximate); never wait more than 4 s for them
-    while (Date.now() - CMP_AUD.at < 4000 && CMP_AUD.gen === gen && !(CMP.web && CMP.web.length === R.hs.length && CMP.web.every(o => !['waiting', 'checking'].includes(o.state)))) await sleep(250);
+    // no waiting: OpenStreetMap coordinates are added only when the quick look already has them (they were used in 1 of 18 jobs; the runner checks the location itself)
     if (CMP_AUD.gen !== gen) return;
     const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
     const loc = i => { const x = CMP.web && CMP.web.length === R.hs.length && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
@@ -271,12 +270,13 @@ async function cmpAudStart(R) {
     await rpc('mapmate_queue', { p_compare: st.compare_id, p_path: path, p_names: names });
     if (CMP_AUD.gen !== gen) return;
     CMP_AUD.job = { id: st.job_id }; CMP_AUD.st = { status: 'queued' }; cmpPaint();
-    CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 2000); cmpAudPoll(gen);
+    CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); cmpAudPoll(gen);
   } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = String(e.message || e); cmpPaint(); mmStartFree('error', gen); } }
 }
 async function cmpAudPoll(gen) {
   if (!MM.cur || CMP_AUD.gen !== gen) return;
-  let c; try { c = await rpc('mapmate_finish', { p_compare: MM.cur.id }); } catch (e) { return; }
+  if (CMP_AUD.busy) return; CMP_AUD.busy = true;   // checked every second; never two checks at once
+  let c; try { c = await rpc('mapmate_finish', { p_compare: MM.cur.id }); } catch (e) { return; } finally { CMP_AUD.busy = false; }
   if (CMP_AUD.gen !== gen) return;
   const job = c.job || {}, js = job.status;
   if (c.status === 'done') {
@@ -399,15 +399,62 @@ function mmStateHtml(R, p) {
   if (s.state === 'disagree') { const v = s.votes || [], ns = v.filter(x => x.verdict === 'Same').length; return `<div class="mmtrust dis"><b>Users disagree on this pair</b> <span class="sub">${ns} Same · ${v.length - ns} Different · admins have been told</span>${adm}</div>`; }
   return '';
 }
-function mmPrompt(hs, mode) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history); the audit's own criteria
-  const one = h => [h.HotelName, h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ');
-  const n = hs.length, rej = (mode || MODE) === 'rej';
-  return `Are these ${n === 2 ? 'two hotels' : n + ' hotels'} the same property? Answer Same or Different.\n${hs.map((h, k) => `Hotel ${k + 1}: ${one(h)}`).join('\n')}\n`
-    + (rej ? `(A reviewer kept them as separate hotels. Answer Same if they are really one hotel.)\n` : '') + `\nUse these hotel-mapping audit rules:\n`
-    + `1. Double web, first: search Booking.com, Expedia and Hotels.com for each hotel name in its city. If ONE of these sites has 2 separate listings (2 different property IDs or pages) of these hotels, the answer is Different. Any difference in the listing name or address counts, even a capital, a hyphen or a missing word. A translated or regional copy with the same property ID is the same listing. Other sites never make a double web. For each of the 3 sites give the listing links with the exact name and address, or say "not found".\n`
-    + `2. No double web: name and address exactly the same means Same. Also / formerly known as: search "<name 1>" formerly, "<name 2>" also known as, "<name 1>" "<name 2>" and "renamed" on any website. Count a name only when a page really shows both names are one property (100% rule): list confirmed names with the proof link, list unsure ones separately as "possible, please confirm", or say "searched, nothing found". For OYO and Capital O hotels this search is required, anywhere on the web.\n`
-    + `3. A different street or building number alone never proves different properties: check the map position and the listings.\n`
-    + `4. Answer ${n === 2 ? '' : 'for each pair (1 vs 2, 1 vs 3, ...) '}with: Same or Different (always choose one), confidence (High, Medium or Low), a one-line reason, the double web result for Booking.com, Expedia and Hotels.com with the listing links, the also-known-as names (confirmed / possible) and the proof links. If the evidence is weak, still choose the more likely answer and add "Manual check recommended: <reason>".`;
+// The Check with AI prompt: the audit's own rules (BRIEF.md / BRIEF_REJ.md and decide.py), double web first, the OYO / Capital O rule,
+// no guessed links, and one fixed short answer format, so Claude, ChatGPT, Gemini and Duck.ai all answer the same way.
+const MM_PF = [['Name', 'HotelName'], ['Address', 'Line1'], ['Address 2', 'Line2'], ['City', 'CityName'], ['State', 'StateName'], ['Postal code', 'ZipCode'], ['Country', 'CountryName'],
+  ['Lat / Long', h => h.Lat != null && h.Long != null && h.Lat !== '' ? `${h.Lat}, ${h.Long}` : ''], ['Phone', 'Phones'], ['Website', 'Website'], ['Email', 'Email'], ['Stars', 'StarRating'],
+  ['Supplier', 'SupplierName'], ['Supplier hotel ID', 'SupplierHotelId'], ['UnicaId', 'UnicaId'], ['Master ID', 'ExtMasterId']];
+function mmPromptHotel(h, k) {
+  const f = MM_PF.map(([l, g]) => [l, String((typeof g === 'function' ? g(h) : h[g]) ?? '').trim()]).filter(x => x[1]);
+  const links = Object.values((CMP.hotels[k] && CMP.hotels[k].links) || {}).filter(Boolean);
+  return `Hotel ${k + 1}\n` + f.map(([l, v]) => `- ${l}: ${v}`).join('\n') + (links.length ? `\n- Listing links given by the user: ${links.join(' ')}` : '');
+}
+function mmPrompt(hs, mode) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history)
+  const n = hs.length, rej = (mode || MODE) === 'rej', oyo = hs.some(h => MM_OYO_RX.test(h.HotelName || ''));
+  return `You are checking hotel records for a hotel-mapping audit. Decide if ${n === 2 ? 'these 2 hotels are' : 'these ' + n + ' hotels are'} the same property. Follow the rules exactly and answer only in the format at the end.
+
+${hs.map((h, k) => mmPromptHotel(h, k)).join('\n\n')}
+${rej ? '\nThe team kept these as separate hotels. Check if they are really one hotel.\n' : ''}
+BROWSING
+- You must open web pages to answer. If you cannot browse the web, reply only: "I cannot browse the web, so I cannot check this." Do not guess.
+- Never invent or guess a link. Give a link only if you opened it and it is that hotel's own property page on that site (not a search page, a city page, a list or a map).
+
+RULE 1 - DOUBLE WEB (do this first, for every hotel)
+- Search Booking.com, Expedia and Hotels.com for each hotel: "<hotel name> <city> booking.com", "<hotel name> <city> expedia", "<hotel name> <city> hotels.com". Then try without the country, with the street address, and with the other hotel's name.
+- For each site give each hotel's own property page, with the exact name and address shown on that page. If not found, write exactly "Not found".
+- Double web = ONE site has 2 separate listings (2 different property IDs or pages) of these hotels. Then the answer is Different. Any difference in the listing name or address counts, even a capital letter, a hyphen or a missing word.
+- The same property ID in another language or country version (for example expedia.ie and expedia.com) is the same listing: list it once.
+- A Booking.com link that only redirects to a renamed property is not a second listing; it is also-known-as proof.
+- Other sites never make a double web. They are proof only.
+
+RULE 2 - NO DOUBLE WEB
+- Name and address exactly the same: Same.
+- Also / formerly known as: search "<name 1>" formerly, "<name 2>" also known as, "<name 1>" "<name 2>", "<name 1>" renamed, on any website. A name counts as confirmed only if a reliable page clearly shows both names are one property (100% rule). One property page that shows both names counts. If only the address differs, a page with just the shared name is not proof.
+- Confirmed also-known-as with no double web: Same.
+- A different street number or building number alone never proves different properties. Check the map position, the street and the listings first.
+- Nothing links them: Different.
+
+RULE 3 - OYO / CAPITAL O${oyo ? ' (these are OYO / Capital O hotels: this check is compulsory)' : ' (compulsory when a hotel is OYO, Capital O, Collection O, Townhouse, Flagship, Spot On, Silver Key or Sunday)'}
+- Find the OYO ID (the number in the name, for example Capital O 14451) and every former or alternate name, from anywhere on the web (OYO pages, booking sites, Google, maps, travel sites).
+- Same OYO ID at the same address is strong proof of the same property. Use the 100% rule: only names and links that a reliable page clearly confirms count as confirmed.
+
+CONFIDENCE
+- High: a double web, or one listing per site for both hotels, or confirmed also-known-as. Medium: one strong proof only. Low: weak or conflicting evidence. Always choose Same or Different, even when it is Low.
+
+ANSWER FORMAT (only this, no other text, no explanation, no filler)
+Verdict: Same or Different
+Confidence: High, Medium or Low
+Reason: one line
+${hs.map((h, k) => `Hotel ${k + 1} - ${h.HotelName}
+- Booking.com: <link> or Not found
+- Expedia: <link> or Not found
+- Hotels.com: <link> or Not found`).join('\n')}
+(If one site has 2 listings, give both links on that line and add "Double web".)
+Double web: <site>: <link 1> and <link 2>, or None
+Also known as: <name> - <proof link> (source), one per line, or Not found
+Possible, not confirmed: <name> - <link>, or None
+Proof links: <link> - what it shows, one per line, or None
+If the evidence is weak, add one last line: Manual check recommended: <short reason>`;
 }
 function mmAiHtml(hs, label, conf, title, mode) {
   hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return '';
@@ -485,7 +532,7 @@ async function mmOpen(id) {
   MM.cur = c; MM.reuse = null; MM.free = null; MM.prev = null; MM.states = {}; MM.alias = {};
   if (c.kind === 'reused') { MM.reuse = c; CMP_AUD.rows = (c.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} }); }
   else if (c.status === 'done') { CMP_AUD.rows = (c.result || []).map(r => ({ verdict: r.verdict, data: r.data || {} })); CMP_AUD.st = { status: 'done' }; }
-  else if (['queued', 'running'].includes(c.status)) { CMP_AUD.st = { status: 'queued' }; CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 3000); }
+  else if (['queued', 'running'].includes(c.status)) { CMP_AUD.st = { status: 'queued' }; CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 1000); }
   if (c.free_result) MM.free = { reason: c.reason, state: 'done', saved: true, rows: c.free_result };
   else if (c.status === 'failed') MM.free = { reason: 'failed', state: 'done', saved: true, rows: [] };
   if (c.previous_of && c.previous) MM.prev = c.previous;
