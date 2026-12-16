@@ -325,3 +325,7 @@
 .mmaisv { margin-top: 8px; font-size: 13px; } .mmaisv .link { margin-right: 10px; }
 .mmaihist { margin: 6px 0 14px; }
 [data-theme=dark] .mmaitip { color: #98a2b3; }
+.mmask{margin-top:6px;align-items:center}
+.mmcqw{color:#1d4ed8;font-weight:600}
+.mmccsteps{margin:10px 0 4px}.mmccsteps ol{margin:6px 0 6px 18px;padding:0}.mmccsteps li{margin:3px 0}
+.okm{color:var(--ok,#12b76a);font-weight:600}.mis{color:var(--err,#d92d20);font-weight:600}
