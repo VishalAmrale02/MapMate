@@ -170,7 +170,7 @@ async function mmAiPaste(hs, mode, saved) {
         const { P, C, au } = await show(text, who);
         try {
           await rpc('mapmate_ai_save', { p_pair_key: key, p_names: hs.map(h => h.HotelName), p_ai: who, p_verdict: C.v, p_confidence: C.conf, p_manual: C.manual || null, p_answer: text.slice(0, 20000),
-            p_parsed: { verdict: P.verdict, confidence: P.confidence, verified: C.ok.length, notVerified: C.bad.length, mode: mode || MODE, hotels: hs.map(h => ({ HotelName: h.HotelName, CityName: h.CityName || '' })) } });
+            p_parsed: { verdict: P.verdict, confidence: P.confidence, verified: C.ok.length, notVerified: C.bad.length, mode: mode || MODE, hotels: hs.map(h => Object.fromEntries(['HotelName', ...MM_ADDR_KEYS].filter(k => h[k]).map(k => [k, String(h[k])]))) } });
           toast('Checked and saved in your History'); mmAiSavedBar();
         } catch (e) { toast('Checked, but not saved: ' + e.message); }
       };

@@ -436,9 +436,13 @@ function mmStateHtml(R, p) {
 const MM_PF = [['Name', 'HotelName'], ['Address', 'Line1'], ['Address 2', 'Line2'], ['City', 'CityName'], ['State', 'StateName'], ['Postal code', 'ZipCode'], ['Country', 'CountryName'],
   ['Lat / Long', h => h.Lat != null && h.Long != null && h.Lat !== '' ? `${h.Lat}, ${h.Long}` : ''], ['Phone', 'Phones'], ['Website', 'Website'], ['Email', 'Email'], ['Stars', 'StarRating'],
   ['Supplier', 'SupplierName'], ['Supplier hotel ID', 'SupplierHotelId'], ['UnicaId', 'UnicaId'], ['Master ID', 'ExtMasterId']];
+// the hotel's whole stored address on one line (only the parts we have; nothing is invented)
+const MM_ADDR_KEYS = ['Line1', 'Line2', 'Area', 'District', 'Locality', 'Neighborhood', 'CityName', 'StateName', 'ZipCode', 'CountryName'];
+const mmFullAddr = h => { const seen = new Set(); return MM_ADDR_KEYS.map(k => String((h && h[k]) ?? '').trim()).filter(v => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase())).join(', '); };
 function mmPromptHotel(h, k) {
-  const f = MM_PF.map(([l, g]) => [l, String((typeof g === 'function' ? g(h) : h[g]) ?? '').trim()]).filter(x => x[1]);
+  const fa = mmFullAddr(h), f0 = MM_PF.map(([l, g]) => [l, String((typeof g === 'function' ? g(h) : h[g]) ?? '').trim()]).filter(x => x[1]);
   const links = Object.values((CMP.hotels[k] && CMP.hotels[k].links) || {}).filter(Boolean);
+  const at = f0.length && f0[0][0] === 'Name' ? 1 : 0, f = fa && fa !== String(h.CityName || '').trim() ? [...f0.slice(0, at), ['Full address', fa], ...f0.slice(at)] : f0;
   return `Hotel ${k + 1}\n` + f.map(([l, v]) => `- ${l}: ${v}`).join('\n') + (links.length ? `\n- Listing links given by the user: ${links.join(' ')}` : '');
 }
 function mmPrompt(hs, mode, ai) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history); ai: which AI (its own first line)
@@ -763,3 +767,15 @@ async function boot() {
 try { setNav(localStorage.getItem('mapmateNav') !== '0' && !isPhone()); } catch (e) {}
 paintTheme(); paintMode();
 boot();
+// a page opened before a deploy keeps the old code: check for a newer build and offer a reload (nothing reloads by itself)
+async function mmNewBuild() {
+  if (/BUILD\*/.test(BUILD) || $('mmnewver')) return;
+  try {
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const BUILD = '([^']+)'/);
+    if (!m || m[1] === BUILD) return;
+    const d = document.createElement('div'); d.id = 'mmnewver'; d.className = 'mmnewver';
+    d.innerHTML = 'A new version of MapMate is ready. <button type="button" class="sm">Reload</button> <span class="sub">(finish what you are typing first)</span>';
+    d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
+  } catch (e) {}
+}
+setInterval(mmNewBuild, 5 * 60000); window.addEventListener('focus', () => { clearTimeout(mmNewBuild.t); mmNewBuild.t = setTimeout(mmNewBuild, 1000); });
