@@ -8,10 +8,11 @@ const MM_ISO = (() => { const m = new Map(); try { const dn = new Intl.DisplayNa
 const mmIso = h => { const c = String(h.CountryCode || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(c)) return { iso: c, from: 'code' }; const n = cmpFold(h.CountryName || ''); return n && MM_ISO.get(n) ? { iso: MM_ISO.get(n), from: 'name' } : null; };
 const mmIsoOfName = h => { const n = cmpFold(h.CountryName || ''); return n ? MM_ISO.get(n) || null : null; };
 const mmPhoneCode = h => { const p = String(h.Phones || h.Phone || '').trim(); const m = p.match(/^\s*(?:\+|00)\s*(\d[\d\s().-]*)/); if (!m) return null; const d = m[1].replace(/\D/g, ''); const c = MM_DIALS.find(x => d.startsWith(x)); return c ? '+' + c : null; };
+const mmFold = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MM_NSTOP = new Set('the hotel hotels inn by and & resort resorts spa suites suite apartments apartment hostel hostal guest house guesthouse b bnb a an de la le el del di da do das dos les at of'.split(' '));
 const MM_ABBR = { st: 'saint', ste: 'sainte', mt: 'mount', intl: 'international', int: 'international', ctr: 'centre', center: 'centre', apts: 'apartments', apt: 'apartment', hse: 'house' };
-const mmNameToks = s => cmpFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => MM_ABBR[t] || t).filter(t => !MM_NSTOP.has(t));
-const mmAddrToks = s => cmpFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => ({ st: 'street', str: 'street', rd: 'road', ave: 'avenue', av: 'avenue', blvd: 'boulevard', ln: 'lane', dr: 'drive', no: '', nr: '' }[t] ?? t)).filter(Boolean);
+const mmNameToks = s => { const all = mmFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => MM_ABBR[t] || t), k = all.filter(t => !MM_NSTOP.has(t)); return k.length ? k : all; };
+const mmAddrToks = s => mmFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => ({ st: 'street', str: 'street', rd: 'road', ave: 'avenue', av: 'avenue', blvd: 'boulevard', ln: 'lane', dr: 'drive', no: '', nr: '' }[t] ?? t)).filter(Boolean);
 function mmFieldCheck(a, b) {
   const S = (status, note) => ({ status, note }), rows = {};
   // name: spelling, brand prefixes, "The", abbreviations

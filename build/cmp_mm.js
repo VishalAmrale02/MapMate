@@ -587,7 +587,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details>
-      ${R.hs[p.i] && R.hs[p.j] ? mmFieldHtml(R.hs[p.i], R.hs[p.j]) : ''}${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
+      ${R.hs[p.i] && R.hs[p.j] && mmSees() ? mmFieldHtml(R.hs[p.i], R.hs[p.j]) : ''}${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
   }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
