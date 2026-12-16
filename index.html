@@ -1071,6 +1071,8 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 .mmccsteps{margin:10px 0 4px}.mmccsteps ol{margin:6px 0 6px 18px;padding:0}.mmccsteps li{margin:3px 0}
 .okm{color:var(--ok,#12b76a);font-weight:600}.mis{color:var(--err,#d92d20);font-weight:600}
 .mmnewver{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:#1e1b4b;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}.mmnewver .sub{color:#c7d2fe}
+.mmfc{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#e4e7ec);border-radius:8px}.mmfc.strong{border-color:#d92d20;background:#fef3f2}
+.mmfct{border-collapse:collapse;margin-top:4px;font-size:13px}.mmfct td{padding:3px 10px 3px 0;vertical-align:top}.mmfct td:first-child{font-weight:600;white-space:nowrap}
 
 </style>
 <script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
@@ -1152,7 +1154,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   <section class="card" data-page="trusted"><div class="card-h"><div><h2>Trusted results &amp; notifications</h2><p>When 3 users agree on a pair it becomes a trusted result. You can confirm a different result or delete the trusted result.</p></div></div><div class="card-b" id="trustedBody"></div></section>
   <section class="card" data-page="usage"><div class="card-h"><div><h2>Usage</h2><p>How many Compares used the full audit, the free check, or a saved result.</p></div></div><div class="card-b" id="usageBody"></div></section>
   <section class="card" data-page="feedback"><div class="card-h"><div><h2>Feedback</h2><p>What users sent with "Send feedback".</p></div></div><div class="card-b" id="feedbackBody"></div></section>
-  <section class="card" data-page="settings"><div class="card-h"><div><h2>Settings</h2><p>Claude connector (admin only), who can join, limits and the trusted-result rule.</p></div></div><div class="card-b" id="settingsBody"></div></section>
+  <section class="card" data-page="settings"><div class="card-h"><div><h2>Settings</h2><p>Who sees the result, the Claude connector (admin only), who can join, limits and the trusted-result rule.</p></div></div><div class="card-b" id="settingsBody"></div></section>
 </main>
 <footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Free checks only (no Claude plan use). MapMate keeps its own history, users and corrections.</span></div></footer>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -1190,7 +1192,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-16-1221';
+const BUILD = 'mapmate-2026-12-16-1229';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -1767,6 +1769,7 @@ const cmpUrl = u => { const t = String(u || '').trim().split(/[;\s]+/)[0]; if (!
 const cmpHost = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 const lk = (u, t) => { const h = cmpUrl(u); return h ? `<a class="lkchip" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(h)}">${esc(t)}</a>` : ''; };
 function cmpPaint() {   // the audit card first (with its loading state from the first second); the instant check only inside the collapsed "Extra info"
+  if (MM.hidden && !mmSees()) { $('cmpcopy').disabled = true; $('cmptabs').classList.add('hidden'); $('cmpmapw').classList.add('hidden'); $('cmpout').classList.remove('hidden'); $('cmpout').innerHTML = mmHiddenHtml(); mmWire($('cmpout')); mmFoldApply(); return; }
   const R = CMP.res; $('cmpcopy').disabled = !R; $('cmptabs').classList.toggle('hidden', !R);
   document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
   if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? mmMainHtml(CMP_AUD.R) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>' : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
@@ -1869,7 +1872,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
         ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details>
-      ${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
+      ${R.hs[p.i] && R.hs[p.j] ? mmFieldHtml(R.hs[p.i], R.hs[p.j]) : ''}${OPT.noAi ? '' : mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
   }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
@@ -2227,6 +2230,74 @@ $('mmpmode').onchange = e => { MODE = e.target.value; try { localStorage.setItem
 let mmPt = null;
 $('mmptext').oninput = e => { PASTE.text = e.target.value; clearTimeout(mmPt); mmPt = setTimeout(mmPasteRead, 250); };
 $('mmpclear').onclick = () => { PASTE.text = ''; PASTE.rows = []; $('mmptext').value = ''; mmPasteSync(); mmPastePaint(); $('mmptext').focus(); };
+
+// ---------- field-by-field check: name, full address, country, country code (ISO + phone) ----------
+// Phone country codes by ISO 3166 code (ITU E.164). Shared codes (+1, +7, +44, +61...) are fine: a different code always means a different country.
+const MM_DIAL = Object.fromEntries('AF93 AL355 DZ213 AS1 AD376 AO244 AI1 AG1 AR54 AM374 AW297 AU61 AT43 AZ994 BS1 BH973 BD880 BB1 BY375 BE32 BZ501 BJ229 BM1 BT975 BO591 BA387 BW267 BR55 VG1 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1 GP590 GU1 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IM44 IL972 IT39 JM1 JP81 JE44 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 YT262 MX52 FM691 MD373 MC377 MN976 ME382 MS1 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 KP850 MK389 MP1 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1 QA974 RE262 RO40 RU7 RW250 BL590 KN1 LC1 MF590 PM508 VC1 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1 TN216 TR90 TM993 TC1 TV688 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA39 VE58 VN84 VI1 WF681 YE967 ZM260 ZW263 BQ599 BV47 SJ47 AX358 EH212'.split(' ').map(x => [x.slice(0, 2), x.slice(2)]));
+const MM_DIALS = [...new Set(Object.values(MM_DIAL))].sort((a, b) => b.length - a.length);
+const MM_ISO = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); Object.keys(MM_DIAL).forEach(c => { const n = dn.of(c); if (n && n !== c) m.set(cmpFold(n), c); }); } catch (e) {}
+  [['usa', 'US'], ['united states of america', 'US'], ['uk', 'GB'], ['great britain', 'GB'], ['england', 'GB'], ['scotland', 'GB'], ['wales', 'GB'], ['uae', 'AE'], ['russia', 'RU'], ['south korea', 'KR'], ['korea', 'KR'], ['vietnam', 'VN'], ['viet nam', 'VN'], ['czech republic', 'CZ'], ['turkey', 'TR'], ['turkiye', 'TR'], ['ivory coast', 'CI'], ['holland', 'NL'], ['macau', 'MO'], ['hong kong', 'HK'], ['taiwan', 'TW'], ['bolivia', 'BO'], ['iran', 'IR'], ['laos', 'LA'], ['syria', 'SY'], ['tanzania', 'TZ'], ['moldova', 'MD'], ['venezuela', 'VE'], ['swaziland', 'SZ'], ['burma', 'MM'], ['cape verde', 'CV'], ['palestine', 'PS'], ['the netherlands', 'NL'], ['the bahamas', 'BS'], ['the gambia', 'GM']].forEach(([n, c]) => m.set(n, c));
+  return m; })();
+const mmIso = h => { const c = String(h.CountryCode || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(c)) return { iso: c, from: 'code' }; const n = cmpFold(h.CountryName || ''); return n && MM_ISO.get(n) ? { iso: MM_ISO.get(n), from: 'name' } : null; };
+const mmIsoOfName = h => { const n = cmpFold(h.CountryName || ''); return n ? MM_ISO.get(n) || null : null; };
+const mmPhoneCode = h => { const p = String(h.Phones || h.Phone || '').trim(); const m = p.match(/^\s*(?:\+|00)\s*(\d[\d\s().-]*)/); if (!m) return null; const d = m[1].replace(/\D/g, ''); const c = MM_DIALS.find(x => d.startsWith(x)); return c ? '+' + c : null; };
+const MM_NSTOP = new Set('the hotel hotels inn by and & resort resorts spa suites suite apartments apartment hostel hostal guest house guesthouse b bnb a an de la le el del di da do das dos les at of'.split(' '));
+const MM_ABBR = { st: 'saint', ste: 'sainte', mt: 'mount', intl: 'international', int: 'international', ctr: 'centre', center: 'centre', apts: 'apartments', apt: 'apartment', hse: 'house' };
+const mmNameToks = s => cmpFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => MM_ABBR[t] || t).filter(t => !MM_NSTOP.has(t));
+const mmAddrToks = s => cmpFold(s).split(/[^a-z0-9]+/).filter(Boolean).map(t => ({ st: 'street', str: 'street', rd: 'road', ave: 'avenue', av: 'avenue', blvd: 'boulevard', ln: 'lane', dr: 'drive', no: '', nr: '' }[t] ?? t)).filter(Boolean);
+function mmFieldCheck(a, b) {
+  const S = (status, note) => ({ status, note }), rows = {};
+  // name: spelling, brand prefixes, "The", abbreviations
+  const na = mmNameToks(a.HotelName || ''), nb = mmNameToks(b.HotelName || '');
+  if (!na.length || !nb.length) rows.name = S('Missing', !na.length ? 'hotel 1 has no name' : 'hotel 2 has no name');
+  else { const A = new Set(na), B = new Set(nb), common = na.filter(t => B.has(t)), r = common.length / Math.min(A.size, B.size);
+    rows.name = r === 1 ? S('Match', A.size === B.size ? 'same name words' : `one name has extra words: ${[...A, ...B].filter(t => !(A.has(t) && B.has(t))).join(', ')}`)
+      : r >= 0.5 ? S('Mismatch', `partly the same (${common.join(', ')}); different: ${[...new Set([...na, ...nb])].filter(t => !common.includes(t)).join(', ')}`) : S('Mismatch', 'different names'); }
+  // address: street, city, state, postal code (the country has its own row)
+  const sa = mmAddrToks([a.Line1, a.Line2].filter(Boolean).join(' ')), sb = mmAddrToks([b.Line1, b.Line2].filter(Boolean).join(' '));
+  const hasA = sa.length || a.CityName || a.ZipCode, hasB = sb.length || b.CityName || b.ZipCode, why = [];
+  if (!hasA || !hasB) rows.address = S('Missing', !hasA && !hasB ? 'no address on either hotel' : `no address on hotel ${hasA ? 2 : 1}`);
+  else {
+    let bad = false; const nA = sa.filter(t => /\d/.test(t)), nB = sb.filter(t => /\d/.test(t));
+    if (sa.length && sb.length) { const B = new Set(sb), c = sa.filter(t => B.has(t) && !/\d/.test(t)).length, w = Math.min(sa.filter(t => !/\d/.test(t)).length, sb.filter(t => !/\d/.test(t)).length);
+      if (w && c / w < 0.5) { bad = true; why.push('different street'); } else why.push('same street');
+      if (nA.length && nB.length && !nA.some(x => nB.includes(x))) why.push(`different number (${nA.join('/')} vs ${nB.join('/')})`); }
+    else why.push('street missing on hotel ' + (sa.length ? 2 : 1));
+    if (a.CityName && b.CityName) { if (cmpFold(a.CityName) !== cmpFold(b.CityName)) { bad = true; why.push(`different city (${a.CityName} vs ${b.CityName})`); } else why.push('same city'); } else why.push('city missing on hotel ' + (a.CityName ? 2 : 1));
+    if (a.StateName && b.StateName && cmpFold(a.StateName) !== cmpFold(b.StateName)) why.push(`different state (${a.StateName} vs ${b.StateName})`);
+    const za = String(a.ZipCode || '').replace(/\s/g, '').toLowerCase(), zb = String(b.ZipCode || '').replace(/\s/g, '').toLowerCase();
+    if (za && zb) { if (za !== zb) { bad = true; why.push(`different postal code (${a.ZipCode} vs ${b.ZipCode})`); } else why.push('same postal code'); }
+    rows.address = S(bad ? 'Mismatch' : 'Match', why.join('; '));
+  }
+  // country
+  const ia = mmIso(a), ib = mmIso(b), ca = a.CountryName || (ia && ia.iso), cb = b.CountryName || (ib && ib.iso);
+  rows.country = !ca || !cb ? S('Missing', `no country on hotel ${ca ? 2 : 1}`) : ia && ib ? S(ia.iso === ib.iso ? 'Match' : 'Mismatch', ia.iso === ib.iso ? ca : `${ca} vs ${cb}`)
+    : S(cmpFold(ca) === cmpFold(cb) ? 'Match' : 'Mismatch', cmpFold(ca) === cmpFold(cb) ? ca : `${ca} vs ${cb}`);
+  // country code: ISO code and phone country code; a different code is a strong mismatch; a code that does not fit the address country is a data error
+  const flags = [], pa = mmPhoneCode(a), pb = mmPhoneCode(b), codes = [];
+  [[a, ia, pa, 1], [b, ib, pb, 2]].forEach(([h, i, p, n]) => {
+    const byName = mmIsoOfName(h);
+    if (i && i.from === 'code' && byName && byName !== i.iso) flags.push(`hotel ${n}: country code ${i.iso} does not match the country "${h.CountryName}" (${byName}) - data error`);
+    const iso = byName || (i && i.iso);
+    if (p && iso && MM_DIAL[iso] && '+' + MM_DIAL[iso] !== p) flags.push(`hotel ${n}: phone code ${p} does not match ${h.CountryName || iso} (+${MM_DIAL[iso]}) - data error`);
+  });
+  let cc;
+  if (pa && pb && pa !== pb) cc = S('Mismatch', `Different country code: ${pa} vs ${pb}, likely NOT the same hotel`);
+  else if (ia && ib && ia.iso !== ib.iso) cc = S('Mismatch', `Different country code: ${ia.iso} vs ${ib.iso}${pa && pb ? ` (phone ${pa} / ${pb})` : ''}, likely NOT the same hotel`);
+  else if (!ia || !ib) cc = S('Missing', `no country or country code on hotel ${ia ? 2 : 1}`);
+  else { codes.push(ia.iso + (ia.from === 'name' ? ' (from the country name)' : '')); if (pa && pb) codes.push('phone ' + pa); else if (pa || pb) codes.push(`phone code only on hotel ${pa ? 1 : 2} (${pa || pb})`); cc = S('Match', codes.join(', ')); }
+  if (flags.length) { cc = S(cc.status === 'Mismatch' ? 'Mismatch' : cc.status === 'Missing' ? 'Missing' : 'Mismatch', [cc.note, ...flags].join('; ')); }
+  rows.country_code = cc;
+  const strong = cc.status === 'Mismatch' && /likely NOT/.test(cc.note);
+  const n = Object.values(rows).filter(r => r.status === 'Match').length;
+  return { rows, strong, flags, summary: `${n} of 4 fields match` + (strong ? ' - different country code: likely NOT the same hotel' : '') };
+}
+const MM_FLAB = { name: 'Name', address: 'Address', country: 'Country', country_code: 'Country code' };
+function mmFieldHtml(a, b) {
+  if (!a || !b) return ''; const F = mmFieldCheck(a, b), cls = { Match: 'okm', Mismatch: 'mis', Missing: 'sub' };
+  return `<div class="mmfc${F.strong ? ' strong' : ''}"><div class="mmph"><b>Field check</b> <span class="sub">${esc(F.summary)}</span></div><table class="mmfct">${Object.entries(F.rows).map(([k, r]) =>
+    `<tr><td>${MM_FLAB[k]}</td><td><span class="${cls[r.status]}">${r.status}</span></td><td class="sub">${esc(r.note)}</td></tr>`).join('')}</table>${F.strong ? `<div class="mmmanual">${esc(F.rows.country_code.note)}</div>` : ''}</div>`;
+}
 
 // ---------- MapMate decision layer, Websites table (Booking.com / Expedia / Hotels.com + also known as), Complete alert ----------
 const MM_SITES3 = ['Booking.com', 'Expedia', 'Hotels.com'];
@@ -2604,6 +2675,15 @@ async function mmClaudeOpen(id, key) {
   mmAiPaste(hs, (r.parsed || {}).mode, r);
 }
 // Settings: the switch and the one connector link (only Pratiksha's Claude account uses it)
+function mmVisHtml() {
+  const on = +(((ME && ME.settings) || {}).show_result_to_users) === 1;
+  return `<h3 class="mmh3">Result in Compare</h3><div class="mmset"><div class="mmsetrow"><span><b>Show the result to users</b> <span class="${on ? 'okm' : 'mis'}">${on ? 'SHOWN' : 'HIDDEN'}</span><br><span class="sub">${on ? 'Users see the result in Compare, as admins do.' : 'Users enter hotels (typed or pasted) and get the AI buttons (Claude, ChatGPT, Gemini, Duck.ai) with the prompt instead of the result. The database does not send them any result. Admins always see the result.'}</span></span>
+    <button class="sm${on ? ' ghost' : ''}" data-visw="${on ? 0 : 1}">${on ? 'Hide from users' : 'Show to users'}</button></div></div>`;
+}
+function mmVisWire(box, reload) {
+  box.querySelectorAll('[data-visw]').forEach(b => b.onclick = async e => { e.preventDefault();
+    try { await rpcSave('mapmate_admin_setting', { p_key: 'show_result_to_users', p_value: +b.dataset.visw }, +b.dataset.visw ? 'Users now see the result' : 'The result is now hidden from users'); } catch (er) { toast(er.message); return; } await loadMe().catch(() => {}); reload(); });
+}
 async function mmConnectorHtml() {
   let i; try { i = await rpc('mapmate_admin_connector_info'); } catch (e) { return `<div class="msg bad">${esc(e.message)}</div>`; }
   const a = i.active;
@@ -2880,7 +2960,7 @@ function mmPairs(hs) {   // what the database needs to find the same pair again 
 }
 function cmpAudStop() { clearInterval(CMP_AUD.poll); CMP_AUD.poll = null; }
 function cmpAudReset() {   // a new Compare: the earlier audit job keeps running (it is saved in history), only this page stops following it
-  cmpAudStop(); MM.reuse = null; MM.free = null; MM.prev = null; MM.cur = null;
+  cmpAudStop(); MM.reuse = null; MM.free = null; MM.prev = null; MM.cur = null; MM.hidden = null;
   Object.assign(CMP_AUD, { job: null, rows: [], st: { status: 'preparing' }, err: '', poll: null, at: Date.now(), gen: CMP_AUD.gen + 1 });
 }
 setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AUD.st) c.textContent = cmpAudClock(Date.now() - CMP_AUD.at); }, 1000);   // live timer
@@ -3000,19 +3080,35 @@ function mmFreeHtml(R) {   // shown only when the full audit cannot run (runner 
     const v = x.verdict === 'Same' ? 'Same' : 'Different', conf = x.confidence || 'Low', man = x.manual || (conf === 'Low' ? x.why : '');
     return `<div class="pcard audpair mmfree"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}">${v}</span><span class="conf conf-${esc(String(conf).toLowerCase())}">Confidence: ${esc(conf)}</span> <span class="mmtag">Free check (not the full audit)</span>
       <span class="sp"></span><button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${n}">✎ Correction</button></div>
-      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${R.hs[p.i] && R.hs[p.j] ? mmSitesHtml(R, p, null) : ''}${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml({ manual: man })}</div>`; }).join('') + limits + '</div>';
+      ${mmStateHtml(R, p)}<div class="why">${esc(x.why)}</div>${R.hs[p.i] && R.hs[p.j] ? mmSitesHtml(R, p, null) + mmFieldHtml(R.hs[p.i], R.hs[p.j]) : ''}${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml({ manual: man })}</div>`; }).join('') + limits + '</div>';
 }
 // ---------- the Compare button and the blue progress line under it (elapsed time + step, like the audit portal) ----------
 const RUN = { kind: null, at: 0, end: 0, procAt: 0 };
 function mmCanRun() { const hs = CMP.hotels.map(mmHotel), n = hs.filter(Boolean).length; return n >= 2 && !hs.slice(0, n).some(h => !h); }
-function mmGoFull() { mmAskNotify(); if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+// Result visibility (admin setting, default hidden): normal users get the AI buttons instead of the result; the database removes results for them too
+const mmSees = () => isAdmin() || +(((ME && ME.settings) || {}).show_result_to_users) === 1;
+async function mmGoHidden() {
+  const hs = CMP.hotels.map(mmHotel).filter(Boolean).slice(0, MM.maxHotels()); if (hs.length < 2) return;
+  cmpAudReset(); const gen = CMP_AUD.gen; MM.hidden = { hs, state: 'saving' }; mmRunBegin('hidden'); cmpPaint();
+  try { const st = await rpc('mapmate_fast_start', { p_mode: MODE, p_hotels: hs, p_raw: CMP.hotels.slice(0, hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }), p_pairs: mmPairs(hs), p_force: true });
+    if (CMP_AUD.gen === gen) MM.cur = { id: st.compare_id, kind: 'free' }; } catch (e) { toast(e.message); }
+  if (CMP_AUD.gen !== gen) return; MM.hidden.state = 'done'; cmpPaint();
+}
+function mmHiddenHtml() {
+  const hs = MM.hidden.hs, pairs = cmpPairs(hs.length);
+  return `<div class="audcard mmhidres"><div class="audh"><b>Check these hotels with AI</b></div>
+    <div class="sub" style="margin:4px 0 8px">The admin has hidden MapMate's result. Open an AI chat below: the prompt (with each hotel's full address and the field check) is filled in or copied for you. Then paste the AI's answer back here and MapMate checks its links.</div>
+    ${pairs.map(([i, j]) => `<div class="pcard">${pairs.length > 1 ? `<div class="ptitle">${i + 1} vs ${j + 1}</div>` : ''}${mmAiHtml([hs[i], hs[j]], '', '', `${esc(hs[i].HotelName)} and ${esc(hs[j].HotelName)}: check with AI`)}</div>`).join('')}</div>`;
+}
+function mmGoFull() { mmAskNotify(); if (!mmSees()) { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } mmGoHidden(); return; } if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
 function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0, ok: false }); MM.step = ''; mmRunTick(); }
 function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
 function mmRunTick() {
   const box = $('mmrun'); if (!box) return;
   if (!RUN.kind) { box.classList.add('hidden'); return; }
   let step = '', done = false;
-  if (MM.reuse) { done = true; step = 'Compared before: the saved result is shown (no new search)'; }
+  if (RUN.kind === 'hidden') { done = MM.hidden && MM.hidden.state === 'done'; step = done ? 'Saved in your History: check the hotels with AI below' : 'Saving in your History…'; }
+  else if (MM.reuse) { done = true; step = 'Compared before: the saved result is shown (no new search)'; }
   else {
     const st = CMP_AUD.st || {}, s = st.status;
     if (s === 'done') { done = true; step = 'Complete: the result is below'; }
@@ -3023,12 +3119,12 @@ function mmRunTick() {
     else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
     else step = 'Starting…';
   }
-  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone(MM_FULL_AUDIT ? 'Full audit' : 'Free check', Date.now() - RUN.at); }
+  if (done && !RUN.end && /^Complete|saved result|^Saved in your History/i.test(step)) { RUN.ok = true; if (RUN.kind !== 'hidden') mmDone(MM_FULL_AUDIT ? 'Full audit' : 'Free check', Date.now() - RUN.at); }
   if (done) mmRunEnd(false);
   const ms = (RUN.end || Date.now()) - RUN.at, expect = MM_FULL_AUDIT ? 80000 : 10000;
   box.classList.remove('hidden'); box.classList.toggle('done', done);
   $('mmrunspin').classList.toggle('hidden', done);
-  $('mmrunkind').textContent = MM_FULL_AUDIT ? 'Full audit' : 'Free check';
+  $('mmrunkind').textContent = RUN.kind === 'hidden' ? 'Compare' : MM_FULL_AUDIT ? 'Full audit' : 'Free check';
   $('mmrunstep').textContent = step;
   $('mmrunclk').textContent = (done ? (RUN.ok ? 'Complete in ' : 'Ended after ') : 'Running… ') + cmpAudClock(ms);
   $('mmrunbar').style.width = (done ? 100 : Math.min(95, 100 * (1 - Math.exp(-1.2 * ms / expect)) / (1 - Math.exp(-1.2)))) + '%';
@@ -3078,7 +3174,10 @@ const mmFullAddr = h => { const seen = new Set(); return MM_ADDR_KEYS.map(k => S
 function mmPromptHotel(h, k) {
   const fa = mmFullAddr(h), f0 = MM_PF.map(([l, g]) => [l, String((typeof g === 'function' ? g(h) : h[g]) ?? '').trim()]).filter(x => x[1]);
   const links = Object.values((CMP.hotels[k] && CMP.hotels[k].links) || {}).filter(Boolean);
-  const at = f0.length && f0[0][0] === 'Name' ? 1 : 0, f = fa && fa !== String(h.CityName || '').trim() ? [...f0.slice(0, at), ['Full address', fa], ...f0.slice(at)] : f0;
+  const iso = mmIso(h), pc = mmPhoneCode(h), fa2 = fa && iso ? `${fa} (${iso.iso})` : fa;
+  const at = f0.length && f0[0][0] === 'Name' ? 1 : 0, f1 = fa2 && fa !== String(h.CityName || '').trim() ? [...f0.slice(0, at), ['Full address', fa2], ...f0.slice(at)] : f0;
+  const ci = f1.findIndex(x => x[0] === 'Country'), extra = [iso ? ['Country code', iso.iso + (iso.from === 'name' ? ' (from the country name)' : '')] : null, pc ? ['Phone country code', pc] : null].filter(Boolean);
+  const f = ci >= 0 ? [...f1.slice(0, ci + 1), ...extra, ...f1.slice(ci + 1)] : [...f1, ...extra];
   return `Hotel ${k + 1}\n` + f.map(([l, v]) => `- ${l}: ${v}`).join('\n') + (links.length ? `\n- Listing links given by the user: ${links.join(' ')}` : '');
 }
 function mmPrompt(hs, mode, ai) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history); ai: which AI (its own first line)
@@ -3110,6 +3209,15 @@ RULE 3 - OYO / CAPITAL O${oyo ? ' (these are OYO / Capital O hotels: this check 
 - Find the OYO ID (the number in the name, for example Capital O 14451) and every former or alternate name, from anywhere on the web (OYO pages, booking sites, Google, maps, travel sites).
 - Same OYO ID at the same address is strong proof of the same property. Use the 100% rule: only names and links that a reliable page clearly confirms count as confirmed.
 
+RULE 4 - FIELD CHECK (always, before the verdict)
+- Compare the two records field by field and mark each Match, Mismatch or Missing:
+  Name: the whole name (spelling variants, brand prefixes, "The", abbreviations like St. = Saint count as the same).
+  Address: street and number, area, city, state or region, postal code.
+  Country: the country in each address.
+  Country code: the country code and the phone country code (for example +91, +971) of each hotel.
+- A different country code means a strong mismatch: write it clearly, for example "Different country code: +91 vs +971, likely NOT the same hotel".
+- Also flag a country code or phone code that does not fit the country in the address (data error), and a country or country code missing on one side.
+
 CONFIDENCE
 - High: a double web, or one listing per site for both hotels, or confirmed also-known-as. Medium: one strong proof only. Low: weak or conflicting evidence. Always choose Same or Different, even when it is Low.
 
@@ -3117,6 +3225,11 @@ ANSWER FORMAT (only this, no other text, no explanation, no filler)
 Verdict: Same or Different
 Confidence: High, Medium or Low
 Reason: one line
+Field check:
+- Name: Match, Mismatch or Missing - <short note>
+- Address: Match, Mismatch or Missing - <short note>
+- Country: Match, Mismatch or Missing - <short note>
+- Country code: Match, Mismatch or Missing - <codes of both hotels; flag a different code>
 ${hs.map((h, k) => `Hotel ${k + 1} - ${h.HotelName}
 - Booking.com: <link> or Not found
 - Expedia: <link> or Not found
@@ -3208,6 +3321,8 @@ async function mmOpen(id) {
   CMP.hotels = PASTE.on ? CMP.hotels : (c.raw || []).map(x => ({ t: x.t || '', links: x.links || {} })); if (CMP.hotels.length < 2) CMP.hotels = (c.hotels || []).map(h => ({ t: [h.HotelName, h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', '), links: {} }));
   cmpPaintInputs(); CMP.res = null; CMP.web = null; CMP.tab = 'result';
   const hs = c.hotels || [];
+  MM.hidden = null;
+  if (c.result_hidden || !mmSees()) { MM.cur = { id: c.id, kind: c.kind }; MM.reuse = null; MM.free = null; MM.hidden = { hs, state: 'done' }; cmpPaint(); return; }
   Object.assign(CMP_AUD, { job: c.job_id ? { id: c.job_id } : null, rows: [], st: { status: 'none' }, err: '', at: Date.parse(c.started_at || c.created_at), R: { hs, mode: c.mode, pairs: cmpPairs(hs.length).map(([i, j]) => ({ i, j })) } });
   MM.cur = c; MM.reuse = null; MM.free = null; MM.prev = null; MM.states = {}; MM.alias = {};
   if (c.kind === 'reused') { MM.reuse = c; CMP_AUD.rows = (c.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} }); }
@@ -3240,7 +3355,7 @@ async function pgHistory(all) {
     load.again = false;
     box.querySelector('.hl').outerHTML = rows.length ? `<div class="tbl-wrap hl"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>Task</th><th>Result</th><th>How</th><th></th></tr></thead><tbody>${rows.map(c => `<tr class="${c.hidden ? 'mmhid' : ''}">
       <td>${esc(fmtDT(c.created_at))}</td>${all ? `<td>${esc(c.name || c.email)}</td>` : ''}<td>${(c.hotels || []).map((h, k) => `${k + 1}. ${esc(h)} <span class="sub">${esc((c.cities || [])[k] || '')}</span>`).join('<br>')}${mmHasIds(c.hotels_full) ? `<div><button type="button" class="link" data-fold="h${c.id}" data-folddef="1" data-what="pasted data"></button></div><div data-foldbox="h${c.id}" data-folddef="1" class="hidden mmhrows">${(c.hotels_full || []).map((h, k) => `${k + 1}. ${[h.UnicaId && 'UnicaId ' + h.UnicaId, h.SupplierName, h.SupplierHotelId && 'ID ' + h.SupplierHotelId, h.Lat != null && `${h.Lat}, ${h.Long}`, [h.Line1, h.CityName, h.CountryName].filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}`).join('<br>')}</div>` : ''}</td>
-      <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>
+      <td>${c.mode === 'rej' ? 'Rejected' : 'Duplicate'}</td><td>${c.result_hidden ? '<span class="sub">Hidden by the admin: use Check with AI</span>' : mmVerdChips(c.verdicts)}</td><td>${esc(mmHow(c))}${c.previous_of ? ' <span class="sub">(check again)</span>' : ''}${c.hidden ? ' <span class="sub">· hidden</span>' : ''}</td>
       <td class="mmact"><button class="sm" data-ho="${c.id}">Open</button><button class="sm ghost" data-hai="${c.id}">Check with AI</button><button class="sm ghost" data-hh="${c.id}" data-v="${c.hidden ? 0 : 1}">${c.hidden ? 'Unhide' : 'Hide'}</button>${all ? `<button class="sm ghost danger" data-hd="${c.id}">Delete</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hl sub">${H.q ? 'Nothing matches your search.' : 'No Compares yet.'}</div>`;
     mmFoldApply();
@@ -3320,9 +3435,9 @@ const MM_TSET = [
 async function pgSettings() {
   const box = $('settingsBody'); await loadMe().catch(() => {}); const s = (ME && ME.settings) || {};
   const cc = await mmConnectorHtml();
-  box.innerHTML = cc + `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
+  box.innerHTML = mmVisHtml() + cc + `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
     <h3 class="mmh3">Limits</h3><div class="mmset">${MM_SET.map(([k, t, d]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="number" min="0" step="1" data-sk="${k}" value="${esc(s[k] ?? '')}"><button class="sm" data-ss="${k}">Save</button></label>`).join('')}</div>`;
-  mmConnectorWire(box, pgSettings); mmFoldApply();
+  mmConnectorWire(box, pgSettings); mmVisWire(box, pgSettings); mmFoldApply();
   box.querySelectorAll('[data-ts]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ts, v = box.querySelector(`[data-tk="${k}"]`).value;
     try { await rpcSave('mapmate_admin_text_setting', { p_key: k, p_value: v }, k === 'join_code' ? (v.trim() ? 'Join code saved' : 'Join code switched off') : 'Allowed domains saved'); } catch (er) { toast(er.message); return; } pgSettings(); });
   box.querySelectorAll('[data-ss]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ss, v = +box.querySelector(`[data-sk="${k}"]`).value;

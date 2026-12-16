@@ -254,6 +254,15 @@ async function mmClaudeOpen(id, key) {
   mmAiPaste(hs, (r.parsed || {}).mode, r);
 }
 // Settings: the switch and the one connector link (only Pratiksha's Claude account uses it)
+function mmVisHtml() {
+  const on = +(((ME && ME.settings) || {}).show_result_to_users) === 1;
+  return `<h3 class="mmh3">Result in Compare</h3><div class="mmset"><div class="mmsetrow"><span><b>Show the result to users</b> <span class="${on ? 'okm' : 'mis'}">${on ? 'SHOWN' : 'HIDDEN'}</span><br><span class="sub">${on ? 'Users see the result in Compare, as admins do.' : 'Users enter hotels (typed or pasted) and get the AI buttons (Claude, ChatGPT, Gemini, Duck.ai) with the prompt instead of the result. The database does not send them any result. Admins always see the result.'}</span></span>
+    <button class="sm${on ? ' ghost' : ''}" data-visw="${on ? 0 : 1}">${on ? 'Hide from users' : 'Show to users'}</button></div></div>`;
+}
+function mmVisWire(box, reload) {
+  box.querySelectorAll('[data-visw]').forEach(b => b.onclick = async e => { e.preventDefault();
+    try { await rpcSave('mapmate_admin_setting', { p_key: 'show_result_to_users', p_value: +b.dataset.visw }, +b.dataset.visw ? 'Users now see the result' : 'The result is now hidden from users'); } catch (er) { toast(er.message); return; } await loadMe().catch(() => {}); reload(); });
+}
 async function mmConnectorHtml() {
   let i; try { i = await rpc('mapmate_admin_connector_info'); } catch (e) { return `<div class="msg bad">${esc(e.message)}</div>`; }
   const a = i.active;
