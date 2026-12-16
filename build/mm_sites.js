@@ -1,17 +1,26 @@
 // ---------- MapMate decision layer, Websites table (Booking.com / Expedia / Hotels.com + also known as), Complete alert ----------
 const MM_SITES3 = ['Booking.com', 'Expedia', 'Hotels.com'];
 const MM_SUGV = { Same: 'Same', Different: 'Different', Error: 'Same', 'Not an Error': 'Different' };
-// The audit's verdict is kept. Only when it says Needs Manual Check while its own findings lean one way (the audit's suggestion, or two
-// separate listings on one site), MapMate shows that leaning with Low confidence and says so. No research of its own, no guess.
-function mmLean(row) {
-  const d = (row && row.data) || {}, v = L(row && row.verdict);
-  if (v !== 'Need Manual Check') return { v, conf: d.confidence || null, lean: false };
-  const sug = MM_SUGV[d.auditSuggestion] || MM_SUGV[(d.suggestion || {}).decision];
-  if (sug) return { v: sug, conf: 'Low', lean: true, note: `The audit marked this Needs Manual Check (${d.scenario || 'not confirmed'}). Its own findings lean ${sug}, so MapMate shows ${sug} with Low confidence: please confirm.` };
-  const dw = d.doubleWeb;
-  if (dw && dw.count >= 2) return { v: 'Different', conf: 'Low', lean: true, note: `The audit marked this Needs Manual Check: ${dw.site} has ${dw.count} separate listings (${dw.kind}). Separate listings usually mean different hotels, so MapMate shows Different with Low confidence: please confirm.` };
-  return { v, conf: d.confidence || 'Low', lean: false };
+// The answer is always Same or Different. Error = Same and Not an Error = Different (the audit's Rejected rules: "Error" means the two
+// records are really the same hotel). When the audit says Needs Manual Check, MapMate shows the more likely answer from the audit's own
+// findings, in this order: its suggestion, a double listing on one site, also-known-as proof, one listing for both hotels, the names.
+// Then the confidence is Low and one red line says "Manual check recommended". The same order runs in the database (mapmate__lean).
+const mmKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const mmWhyShort = d => String(d.reasonShort || d.scenario || 'the audit could not confirm it').replace(/[,;.]?\s*(please (check manually|confirm)|check manually)\.?$/i, '').trim();
+function mmLean(row, R, p) {
+  const d = (row && row.data) || {}, v = L(row && row.verdict), dw = d.doubleWeb, dwc = dw ? +dw.count || 0 : 0;
+  if (v === 'Same' || v === 'Different') {
+    const conf = d.confidence || (dwc >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High');
+    return { v, conf, lean: false, manual: conf === 'Low' ? mmWhyShort(d) : '' };
+  }
+  let s = MM_SUGV[d.auditSuggestion] || MM_SUGV[(d.suggestion || {}).decision];
+  if (!s && dwc >= 2) s = dw.kind === 'identical' ? 'Same' : 'Different';
+  if (!s && (d.aka || []).length) s = 'Same';
+  if (!s && (d.listings || []).some(l => /^both$/i.test(String(l.forMaster || '')))) s = 'Same';
+  if (!s && R && p && R.hs[p.i] && R.hs[p.j]) { const a = mmKey(R.hs[p.i].HotelName), b = mmKey(R.hs[p.j].HotelName); s = a && a === b ? 'Same' : 'Different'; }
+  return { v: s || 'Different', conf: 'Low', lean: true, manual: mmWhyShort(d) };
 }
+const mmManualHtml = LN => LN && LN.manual ? `<div class="mmmanual">Manual check recommended: ${esc(LN.manual)}</div>` : '';
 const MM_AKA_RX = /also known as|formerly|renamed|re-?brand|old name|previous(?:ly)? (?:name|called)|now (?:shows|called|named|operates)|a\.?k\.?a\.?\b|other name|known as/i;
 const MM_UNSURE_RX = /possibl|may be|might|likely|unconfirmed|not confirmed|please confirm|probably|perhaps|could be|unclear|\bnot (?:listed|shown|found|linked|mentioned)\b|\bno (?:link|proof|mention)\b/i;
 const MM_OYO_RX = /\b(oyo|capital o|collection o|townhouse|flagship|spot on|silver ?key|sunday|palette|smart o)\b/i;
@@ -26,8 +35,27 @@ function mmAkaOf(d) {   // also-known-as items from the audit's result: its aka 
   return out;
 }
 const mmAkaSearched = d => (d.searches || []).some(q => MM_AKA_RX.test(q) || /renamed|formerly|also known/i.test(q));
+// "Also / formerly known as" section of the audit result: confirmed (the page really shows one property), possible (please confirm),
+// or "Searched, nothing found". 100% rule: only confirmed items are shown as confirmed. OYO / Capital O: the search is required.
+function mmAkaModel(R, p, d) {
+  const aka = mmAkaOf(d), oyo = [p.i, p.j].some(k => MM_OYO_RX.test(((R.hs[k] || {}).HotelName) || ''));
+  const who = x => { const w = mmWhoIdx(x.forMaster, R); return w === 'both' ? '' : `hotel ${w + 1}`; };
+  return { oyo, sure: aka.filter(x => x.sure).map(x => ({ ...x, who: who(x) })), maybe: aka.filter(x => !x.sure).map(x => ({ ...x, who: who(x) })), searched: mmAkaSearched(d) || aka.length > 0 };
+}
+function mmAkaHtml(R, p, d) {
+  const M = mmAkaModel(R, p, d), a = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+  const li = x => `${x.name ? `<b>${esc(x.name)}</b> ` : ''}${a(x.url, x.src)}${x.text || x.who ? ` <span class="sub">${esc([x.text, x.who].filter(Boolean).join(' · '))}</span>` : ''}`;
+  const none = M.searched ? '<span class="sub">Searched, nothing found</span>' : `<span class="${M.oyo ? 'mis' : 'sub'}">No also-known-as search was recorded for this pair${M.oyo ? ' (required for OYO / Capital O: use Check with AI below)' : ''}</span>`;
+  return `<div class="pline mmaka"><b>Also / formerly known as:</b>${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}<br>${!M.sure.length && !M.maybe.length ? none
+    : (M.sure.length ? `<div><span class="okm">Confirmed</span><br>${M.sure.map(li).join('<br>')}</div>` : '') + (M.maybe.length ? `<div><span class="mmmaybe">Possible, please confirm</span><br>${M.maybe.map(li).join('<br>')}</div>` : '')}</div>`;
+}
+function mmAkaText(R, p, d) {
+  const M = mmAkaModel(R, p, d), one = x => `${x.name || x.src} ${x.url}${x.who ? ' (' + x.who + ')' : ''}`;
+  return 'Also / formerly known as: ' + (!M.sure.length && !M.maybe.length ? (M.searched ? 'Searched, nothing found' : 'No also-known-as search was recorded')
+    : [M.sure.length ? 'confirmed: ' + M.sure.map(one).join(' ; ') : '', M.maybe.length ? 'possible, please confirm: ' + M.maybe.map(one).join(' ; ') : ''].filter(Boolean).join(' | '));
+}
 function mmWhoIdx(f, R) { f = String(f || '').replace(/^M/i, ''); if (!f || /^both$/i.test(f)) return 'both'; const i = cmpAudHotel(f, R); return i < 0 ? 'both' : i; }
-// one small table per hotel: Booking.com / Expedia / Hotels.com / Also known as. d = the audit's data, or null for a Fast / free check
+// one small table per hotel (used by the free check only): Booking.com / Expedia / Hotels.com / Also known as
 function mmSitesModel(R, p, d) {
   const hs = [p.i, p.j], hotels = R.hs;
   const oyo = hs.some(k => MM_OYO_RX.test((hotels[k] || {}).HotelName || ''));
@@ -36,9 +64,9 @@ function mmSitesModel(R, p, d) {
     return { fast: true, oyo, hotels: hs.map(k => {
       const pasted = cmpLinksOf(k);
       const sites = MM_SITES3.map(s => { const pl = pasted.filter(l => l.site === s && l.id);
-        return { site: s, found: pl.map(l => ({ url: l.url, label: `${s} ${l.id}`, sub: 'your pasted link (not checked by the audit)' })), status: pl.length ? '' : 'Not searched in Fast check' }; });
+        return { site: s, found: pl.map(l => ({ url: l.url, label: `${s} ${l.id}`, sub: 'your pasted link (not checked by the audit)' })), status: pl.length ? '' : 'Not searched in the free check' }; });
       const w = W && W[k], aka = w ? cmpEff(k).aka.map(n => ({ name: n.name, url: n.url, src: n.src, sure: false, text: '' })) : [];
-      const akaNone = !W || (w && ['waiting', 'checking'].includes(w.state)) ? 'Searching OpenStreetMap, Wikidata and Wikipedia…' : 'Searched OpenStreetMap, Wikidata and Wikipedia: nothing found (the booking sites are searched only in the Full audit)';
+      const akaNone = !W || (w && ['waiting', 'checking'].includes(w.state)) ? 'Searching OpenStreetMap, Wikidata and Wikipedia…' : 'Searched OpenStreetMap, Wikidata and Wikipedia: nothing found (the booking sites are searched only in the full audit)';
       return { k, name: hotels[k].HotelName, sites, aka, akaNone };
     }), other: [] };
   }
@@ -67,7 +95,7 @@ function mmSitesHtml(R, p, d) {
   const one = h => `<div class="mmsite"><div class="mmsiteh">${h.k + 1}. ${esc(h.name)}</div><table class="kp mmsitet"><tbody>
     ${h.sites.map(s => `<tr><th>${s.dw ? `<span class="dwred">${esc(s.site)}</span>` : esc(s.site)}</th><td>${s.found.length ? `<span class="okm">Found</span>${s.dw ? ' <span class="dwred">double web</span>' : ''}<br>${s.found.map(f => `${a(f.url, f.label)}${f.sub ? ` <span class="sub">${esc(f.sub)}</span>` : ''}`).join('<br>')}` : `<span class="sub">${esc(s.status)}</span>`}</td></tr>`).join('')}
     <tr><th>Also known as${M.oyo ? ' <span class="mmreq">required for OYO / Capital O</span>' : ''}</th><td>${akaCell(h)}</td></tr></tbody></table></div>`;
-  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Fast check: the 3 booking sites are searched only in the Full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span></div><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
+  return `<div class="mmsites"><div class="mmph"><b>Websites</b> <span class="sub">${M.fast ? 'Free check: the 3 booking sites are searched only in the full audit' : 'Booking.com, Expedia and Hotels.com for each hotel'}</span></div><div class="mmsitesg">${M.hotels.map(one).join('')}</div>
     ${M.other.length ? `<div class="pline"><b>Found on other sites</b> <span class="sub">(not one of the 3 main sites)</span><br>${M.other.map(x => `${a(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}</div>`;
 }
 function mmSitesText(R, p, d) {
