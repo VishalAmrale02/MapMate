@@ -126,7 +126,7 @@ function cmpPaintInputs() {
       <button type="button" class="link lktog" data-cmplt="${i}" aria-expanded="${open ? 'true' : 'false'}">${open ? '▾' : '▸'} Paste listing links (optional)${n ? ` · ${n} added` : ''}</button>
       <div class="lkbox${open ? '' : ' hidden'}">${CMP_SITES.map(s => { const L2 = cmpListing(h.links[s], s); return `<label class="lkin"><span>${esc(s)}</span><input type="url" data-cmpl="${i}" data-site="${esc(s)}" value="${esc(h.links[s] || '')}" placeholder="Paste the ${esc(s === 'Other' ? 'property' : s)} page link"><small class="lkid" id="cmpid${i}_${CMP_SITES.indexOf(s)}">${L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''}</small></label>`; }).join('')}</div>
     </div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`; }).join('');
-  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); mmAiBar(); }; x.onkeydown = e => { if (e.key === 'Enter') mmGoFast(); }; });
+  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); mmAiBar(); }; x.onkeydown = e => { if (e.key === 'Enter') mmGoFull(); }; });
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
@@ -241,7 +241,7 @@ function cmpVerdict(p, R) {
   if (r.addrRelation === 'differ') return V('diff', 'Medium', 'Addresses are clearly different', 'Rules');
   if (zA && zB && zA !== zB) return V('diff', 'Medium', `Postal codes differ (${a.ZipCode} / ${b.ZipCode})`, 'Rules');
   const thin = h => !h.Line1 && !h.CityName && !h.ZipCode;
-  if (thin(a) && thin(b) && r.nameRelation === 'unclear' && !w.anyFound) return V('manual', null, 'Only the names were given and nothing else could be compared', 'Rules');
+  if (thin(a) && thin(b) && r.nameRelation === 'unclear' && !w.anyFound) return V('diff', 'Low', 'Only the names were given and nothing else could be compared', 'Rules');
   if (p.sameAddr && r.nameRelation !== 'same') return V('diff', 'Low', 'Same address but different names: possibly another name or two businesses in one building', 'Rules');
   const what = [r.nameRelation === 'same' ? (p.variant ? 'same name, spelling variant only' : 'same name') : 'similar names', r.addrMissing.some(Boolean) ? 'a street address is missing' : 'the address could not be confirmed', city ? 'same city' : ''].filter(Boolean).join(', ');
   return V('diff', 'Low', `Not enough evidence for the same hotel (${what})`, w.done ? 'Web' : 'Rules');
@@ -461,7 +461,7 @@ function cmpChips(h, w) {   // built from this hotel's own name, address and cit
   return c.map(([l, u]) => lk(u, l)).join('');
 }
 // ---------- painting ----------
-const CMP_V = { same: ['Same', 'v-same'], diff: ['Different', 'v-diff'], manual: ['Need Manual Check', 'v-unsure'] };
+const CMP_V = { same: ['Same', 'v-same'], diff: ['Different', 'v-diff'], manual: ['Different', 'v-diff'] };
 function cmpDwCol(p) {   // "Double web" column: per hotel, red when one name has several verified websites
   const R = CMP.res, col = (i) => { const E = cmpEff(i), x = CMP.web && CMP.web[i];
     const v = E.webs.length > 1 ? `<span class="mis">Double web</span> ${E.webs.map(y => `<span class="sitech bad"><b>${esc(y.src)}</b>${cmpWebA(y)}</span>`).join(' ')}`
@@ -532,7 +532,7 @@ function cmpAudHotel(m, R) { const i = +m - 9100000001; return i >= 0 && i < R.h
 function cmpAudHtml(R, ROWS, OPT = {}) {
   const st = ROWS ? { status: 'done' } : CMP_AUD.st; if (!st) return ''; const RW = ROWS || CMP_AUD.rows;
   const done = RW.length && RW.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
-  const head = `<div class="audh"><b>${esc(OPT.title || 'Full audit result')}</b> <span class="sub">${OPT.title ? '' : 'same research and rules as a file audit'}</span>`;
+  const head = `<div class="audh"><b>${esc(OPT.title || 'Audit result')}</b> <span class="sub">${OPT.title ? '' : 'same research and rules as a file audit'}</span>`;
   if (!done) {
     const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
       : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
@@ -551,7 +551,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
       (d.listings || []).forEach(l => { if (!l.url || seen.has(l.url)) return; seen.add(l.url); (bySite[l.site] = bySite[l.site] || []).push({ ...l, both: `hotels ${pp.i + 1} and ${pp.j + 1}` }); });
       (d.doubleWebAll || (d.doubleWeb ? [d.doubleWeb] : [])).filter(x => x && x.count >= 2).forEach(x => { const k = x.site + '|' + (x.listings || []).map(l => l.url).sort().join(' '); if (!dws.has(k)) dws.set(k, x); }); });
     const dwSites = new Set([...dws.values()].map(x => x.site)), sn = x => dwSites.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);
-    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = mmLean(row).v, vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+    const verd = RW.map((row, n) => { const p = R.pairs[n] || R.pairs[0], v = mmLean(row, R, p).v, vc = v === 'Different' ? 'v-diff' : 'v-same';
       return `<span class="mmpv">${p.i + 1} vs ${p.j + 1}: <span class="verd ${vc}">${esc(v)}</span></span>`; }).join(' ');
     const dwH = dws.size ? [...dws.values()].map(x => `<div class="pline dwtop"><b>Double web on ${sn(x.site)}: ${x.count} listings</b> <span class="mis">(${esc(x.kind || '')})</span><br>${(x.listings || []).map(l => `${lk(l.url, `${l.name || x.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>`).join('')
       : '<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> (no site has 2 separate listings of these hotels)</div>';
@@ -561,22 +561,22 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
   }
   return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + allH + RW.map((row, n) => {
     if (OPT.only != null && n !== OPT.only) return '';
-    const d = row.data || {}, p = R.pairs[n] || R.pairs[0], LN = mmLean(row), v = LN.v, vc = v === 'Different' ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
-    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = LN.conf || d.confidence || (/Manual/.test(v) ? 'Low' : dw && dw.count >= 2 ? 'High' : (d.aka || []).length ? 'Medium' : 'High'); L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
+    const d = row.data || {}, p = R.pairs[n] || R.pairs[0], LN = mmLean(row, R, p), v = LN.v, vc = v === 'Different' ? 'v-diff' : 'v-same';
+    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}, conf = LN.conf; L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
     const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
     const sites = ['Booking.com', 'Expedia', 'Hotels.com'].map(s => { const ls = bySite[s] || [], ss = (d.siteStatus || {})[s] || (ls.length ? 'found' : 'not found');
       return `<tr><th>${sn(s)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || s}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + who(l.forMaster) : ''}${l.addressElsewhere ? ` · address seen on ${esc(l.addressElsewhere.site)}: ${esc(l.addressElsewhere.address)}` : ''}</span>`).join('<br>') : `<span class="sub">${esc(ss)}</span>`}</td></tr>`; }).join('');
-    const akaU = new Set(mmAkaOf(d).map(x => x.url)), extra = (d.links || []).filter(x => !akaU.has(x.url) && MM_SITES3.includes(x.site));
+    const akaU = new Set(mmAkaOf(d).map(x => x.url)), extra = (d.links || []).filter(x => !akaU.has(x.url));
     const pl = OPT.saved ? [] : [p.i, p.j].flatMap(k => cmpLinksOf(k).map(l => ({ ...l, k }))), found = new Set(L3.map(l => l.url));
     const pasted = pl.length ? `<div class="pline"><b>Your pasted links</b> <span class="sub">(checked with the audit's property-page check; not used for the verdict)</span><br>${pl.map(l => `${p.i === l.k ? p.i + 1 : p.j + 1}: ${lk(l.url, l.id ? `${l.site} ${l.id}` : l.site || cmpHost(l.url))} ${l.id ? '<span class="okm">property page</span>' : `<span class="sub">not a ${esc(l.site || 'booking-site')} property page</span>`}${found.has(l.url) ? ' <span class="sub">· also found by the audit</span>' : ''}`).join('<br>')}</div>` : '';
     const fb = cmpFbOf('match', f => f.pair_key === cmpPKey(R.hs[p.i], R.hs[p.j])), fbN = cmpFbOf('aka', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + cmpFbOf('website', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + fb.length;
     const layer = fbN ? `<div class="pline fblayer"><b>Saved Compare corrections</b> <span class="sub">(your layer on top - the audit result above is unchanged)</span>: ${fb.length ? `match: <b>${esc(CMP_VLBL[fb[0].data.verdict] || fb[0].data.verdict)}</b> by ${esc(fb[0].created_by || '')}; ` : ''}${fbN} correction${fbN === 1 ? '' : 's'} - see "Saved corrections" below</div>` : '';
-    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(v)}</span>${LN.lean ? '<span class="mmtag">leaning</span>' : ''}<span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${v} (${conf}) - ${d.reasonShort || ''}`)}">Copy reason</button></div>
+    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(v)}</span><span class="conf conf-${String(conf).toLowerCase()}">Confidence: ${esc(conf)}</span> <span class="sub">${esc(d.scenario || '')}</span> ${OPT.noFix ? '' : `<button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}" data-mmpair="${R.pairs.indexOf(p)}">✎ Correction</button>`} <button type="button" class="sm ghost" data-audcp="${esc(`${v} (${conf}) - ${d.reasonShort || ''}${LN.manual ? '. Manual check recommended: ' + LN.manual : ''}`)}">Copy reason</button></div>
       ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
-      ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>${LN.lean ? `<div class="amber mmlean">${esc(LN.note)}</div>` : ''}
-      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}
+      ${mmStateHtml(R, p)}<div class="why">${esc(d.reasonShort || '')}</div>
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
-      ${mmSitesHtml(R, p, d)}
+      <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
+      ${mmAkaHtml(R, p, d)}
       ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
       ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
       ${pasted}${layer}
@@ -585,15 +585,18 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
         ${d.suggestion && d.suggestion.decision ? `<div class="pline"><b>Suggestion:</b> ${esc(L(d.suggestion.decision))} - ${esc(d.suggestion.why || '')}</div>` : ''}
         ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
         ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
-        ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details></div>`;
+        ${(d.searches || []).length ? `<div class="pline"><b>Searches run (${d.searches.length}):</b><br>${d.searches.map(q => esc(q)).join('<br>')}</div>` : ''}</details>
+      ${mmAiHtml([R.hs[p.i], R.hs[p.j]], v, conf)}${mmManualHtml(LN)}</div>`;
   }).join('') + '</div>';   // closes the audcard
 }
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
   return CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
-    const LN = mmLean(row);
-    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${LN.v}${LN.conf ? ` (${LN.conf})` : ''} - ${d.reasonShort || ''}${LN.lean ? `\n(${LN.note})` : ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
-      + '\n' + mmSitesText(R, p, d) + (d.links || []).filter(l => !MM_AKA_RX.test(l.whatItShows || '') && MM_SITES3.includes(l.site)).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
+    const LN = mmLean(row, R, p), akaU = new Set(mmAkaOf(d).map(x => x.url)), bySite = s => (d.listings || []).filter(l => l.site === s);
+    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${LN.v} (${LN.conf}) - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => `${x.site} (${x.count} listings, ${x.kind})`).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
+      + MM_SITES3.map(s => `\n${s}: ${bySite(s).length ? bySite(s).map(l => `${l.name || s}${l.id ? ' (' + l.id + ')' : ''} ${l.url}`).join(' ; ') : ((d.siteStatus || {})[s] || 'not found')}`).join('')
+      + '\n' + mmAkaText(R, p, d) + (d.links || []).filter(l => !akaU.has(l.url)).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join('')
+      + (LN.manual ? `\nManual check recommended: ${LN.manual}` : ''); }).join('\n\n') + '\n\n';
 }
 // ---------- map tab ----------
 let cmpLmap = null;
@@ -633,7 +636,7 @@ function cmpText0() {
 // ---------- Correction: review, confirm, save as feedback; view / edit / undo ----------
 async function cmpLoadFb() { try { CMP.fb = await mmLoadFb(); } catch (e) { CMP.fb = CMP.fb || []; } }
 const cmpWho = () => ME ? (ME.name || ME.email) : myName();
-const CMP_VLBL = { same: 'Same', diff: 'Different', manual: 'Need Manual Check' };
+const CMP_VLBL = { same: 'Same', diff: 'Different', manual: 'Different' };
 function cmpFbText(f) {
   const d = f.data || {};
   if (f.kind === 'match') return `${esc((d.names || []).join(' vs '))}: <b>${CMP_VLBL[d.verdict] || d.verdict}</b>${d.reason ? ' - ' + esc(d.reason) : ''}${(d.links || []).length ? ' ' + d.links.map(l => lk(l.url, l.site || cmpHost(l.url))).join(' ') : ''}`;
@@ -698,7 +701,7 @@ async function cmpCorrect(p, draft) {
 }
 async function cmpFbEdit(f) {
   const d = f.data || {};
-  const body = f.kind === 'match' ? `<label class="fixrow"><input type="radio" name="fev" value="same" ${d.verdict === 'same' ? 'checked' : ''}> Same</label><label class="fixrow"><input type="radio" name="fev" value="diff" ${d.verdict === 'diff' ? 'checked' : ''}> Different</label><label class="fixrow"><input type="radio" name="fev" value="manual" ${d.verdict === 'manual' ? 'checked' : ''}> Need Manual Check</label><label class="fixrow">Reason <input type="text" id="fer" value="${esc(d.reason || '')}"></label>`
+  const body = f.kind === 'match' ? `<label class="fixrow"><input type="radio" name="fev" value="same" ${d.verdict === 'same' ? 'checked' : ''}> Same</label><label class="fixrow"><input type="radio" name="fev" value="diff" ${d.verdict === 'diff' ? 'checked' : ''}> Different</label><label class="fixrow">Reason <input type="text" id="fer" value="${esc(d.reason || '')}"></label>`
     : f.kind === 'number' ? `<div>"${esc(d.number)}" in "${esc(d.line1)}" is</div><label class="fixrow"><select id="fet"><option value="building" ${d.type === 'building' ? 'selected' : ''}>the building / house number</option><option value="street" ${d.type === 'street' ? 'selected' : ''}>a street number (part of the street name)</option></select></label>`
     : f.kind === 'aka' ? `<label class="fixrow">Name <input type="text" id="fen" value="${esc(d.name)}"></label>${d.action === 'add' ? `<label class="fixrow">Proof link <input type="text" inputmode="url" id="fep" value="${esc(d.proof || '')}"></label>` : ''}`
     : `<label class="fixrow">Website <input type="text" inputmode="url" id="feu" value="${esc(d.url)}"></label>`;
@@ -731,7 +734,6 @@ function cmpPaintFb() {
 }
 $('cmpadd').onclick = () => { if (CMP.hotels.length < MM.maxHotels()) { CMP.hotels.push(cmpNew()); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
 $('cmpgo').onclick = () => mmGoFull();
-$('cmpfast').onclick = () => mmGoFast();
 $('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun();
 $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };

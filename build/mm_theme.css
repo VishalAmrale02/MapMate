@@ -296,3 +296,8 @@
   #cmp .mmmaybe { color: #b45309; font-weight: 600; }
   #cmp .mmlean { margin-top: 6px; }
   html[data-theme="dark"] #cmp .mmsiteh { background: #0f172a; } html[data-theme="dark"] #cmp .mmsite { border-color: #334155; }
+  /* final rules (16 Dec): always Same / Different, one red line when a manual check is recommended */
+  #cmp .mmmanual { margin: 8px 0 2px; color: #b91c1c; font-weight: 600; }
+  .mmchk { display: inline-block; font-size: 10.5px; font-weight: 700; color: #b91c1c; border: 1px solid #fecaca; background: #fef2f2; border-radius: 6px; padding: 0 5px; vertical-align: middle; }
+  #cmp .mmaka { margin-top: 8px; }
+  #cmp .mmaka .mmreq { display: inline; }
