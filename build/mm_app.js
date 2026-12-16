@@ -382,7 +382,8 @@ setInterval(mmRunTick, 500);
 function mmAiBar() {   // Check with AI for the hotels typed on the Compare page, before or without running anything
   const b = $('mmaibar'); if (!b) return;
   const hs = CMP.hotels.map(mmHotel).filter(Boolean);
-  b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') : ''; mmWire(b);
+  b.innerHTML = hs.length >= 2 ? mmAiHtml(hs, '', '', 'Check these hotels with AI:') + '<div id="mmaisaved"></div>' : ''; mmWire(b); mmFoldApply();
+  clearTimeout(mmAiBar.t); mmAiBar.t = setTimeout(mmAiSavedBar, 600);
 }
 function mmMainHtml(R0) { return mmIdsHtml(R0) + mmMainHtml0(R0); }
 function mmMainHtml0(R0) {
@@ -421,9 +422,9 @@ function mmPromptHotel(h, k) {
   const links = Object.values((CMP.hotels[k] && CMP.hotels[k].links) || {}).filter(Boolean);
   return `Hotel ${k + 1}\n` + f.map(([l, v]) => `- ${l}: ${v}`).join('\n') + (links.length ? `\n- Listing links given by the user: ${links.join(' ')}` : '');
 }
-function mmPrompt(hs, mode) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history)
+function mmPrompt(hs, mode, ai) {   // hs: hotels (objects from the Compare tab, or {HotelName, CityName} from history); ai: which AI (its own first line)
   const n = hs.length, rej = (mode || MODE) === 'rej', oyo = hs.some(h => MM_OYO_RX.test(h.HotelName || ''));
-  return `You are checking hotel records for a hotel-mapping audit. Decide if ${n === 2 ? 'these 2 hotels are' : 'these ' + n + ' hotels are'} the same property. Follow the rules exactly and answer only in the format at the end.
+  return mmAiFirst(ai) + `You are checking hotel records for a hotel-mapping audit. Decide if ${n === 2 ? 'these 2 hotels are' : 'these ' + n + ' hotels are'} the same property. Follow the rules exactly and answer only in the format at the end.
 
 ${hs.map((h, k) => mmPromptHotel(h, k)).join('\n\n')}
 ${rej ? '\nThe team kept these as separate hotels. Check if they are really one hotel.\n' : ''}
@@ -470,15 +471,19 @@ If the evidence is weak, add one last line: Manual check recommended: <short rea
 }
 function mmAiHtml(hs, label, conf, title, mode) {
   hs = (hs || []).filter(h => h && h.HotelName); if (hs.length < 2) return '';
-  const unsure = /^low$/i.test(conf || '');
-  const pr = mmPrompt(hs, mode), q = encodeURIComponent(pr);
+  const unsure = /^low$/i.test(conf || ''), id = 'ai' + (++MM_AIN); MM_AIHS[id] = { hs, mode };
+  const pr = mmPrompt(hs, mode);
   const g = encodeURIComponent(hs.map(h => `"${h.HotelName}"`).join(' ') + ' ' + ((hs.find(h => h.CityName) || {}).CityName || '') + ' booking.com OR expedia OR hotels.com');
-  // Claude and ChatGPT take the prompt in the link; Gemini and Duck.ai do not, so the prompt is copied and the person pastes it
-  const ai = (name, url, pre) => `<a class="sm btn ghost" href="${url}" target="_blank" rel="noopener" data-mmaicp="${esc(pr)}" data-ai="${name}"${pre ? '' : ' data-paste="1"'}>Open in ${name}</a>`;
-  return `<div class="mmai${unsure ? ' unsure' : ''}"><span class="mmaih">${title ? esc(title) : unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span>
-    ${ai('Claude', `https://claude.ai/new?q=${q}`, true)}${ai('ChatGPT', `https://chatgpt.com/?q=${q}`, true)}${ai('Gemini', 'https://gemini.google.com/app', false)}${ai('Duck.ai', 'https://duck.ai/', false)}
-    <a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Search on Google</a>
-    <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button></div>`;
+  // Claude and ChatGPT take the prompt in the link; Gemini and Duck.ai do not, so the prompt is copied and the person pastes it.
+  // Each AI gets its own first line (turn on / use web search) and a short tip under its button.
+  const ai = (name, url, pre) => { const p = mmPrompt(hs, mode, name), q = encodeURIComponent(p);
+    return `<span class="mmaib"><a class="sm btn ghost" href="${pre ? url + q : url}" target="_blank" rel="noopener" data-mmaicp="${esc(p)}" data-ai="${name}"${pre ? '' : ' data-paste="1"'}>Open in ${name}</a><span class="mmaitip">${esc(MM_AI_TIP[name])}</span></span>`; };
+  return `<div class="mmai${unsure ? ' unsure' : ''}"><div class="mmaitop"><span class="mmaih">${title ? esc(title) : unsure ? 'Not sure? Check with AI:' : 'Check with AI:'}</span> <button type="button" class="link mmfl" data-fold="aibar" data-what=""></button></div>
+    <div data-foldbox="aibar"><div class="mmaibtns">${ai('Claude', 'https://claude.ai/new?q=', true)}${ai('ChatGPT', 'https://chatgpt.com/?q=', true)}${ai('Gemini', 'https://gemini.google.com/app', false)}${ai('Duck.ai', 'https://duck.ai/', false)}</div>
+    <div class="mmaibtns"><a class="sm btn ghost" href="https://www.google.com/search?q=${g}" target="_blank" rel="noopener">Search on Google</a>
+    <button type="button" class="sm ghost" data-mmcopy="${esc(pr)}">Copy prompt</button>
+    <button type="button" class="sm" data-mmpaste="${id}">Paste the AI's answer</button></div>
+    <div class="sub mmainote">Without web search the AI can give a wrong answer. Paste its answer back here: MapMate checks every link with the audit's property-page check.</div></div></div>`;
 }
 async function mmCopy(t) {   // clipboard, with an old-browser fallback
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
@@ -486,6 +491,7 @@ async function mmCopy(t) {   // clipboard, with an old-browser fallback
 }
 function mmWire(root) {
   root.querySelectorAll('[data-mmagain]').forEach(b => b.onclick = () => { const id = MM.reuse && MM.reuse.id; MM.reuse = null; MM.force = true; MM.previousOf = id; mmRunBegin('full'); cmpRun(undefined, true); });
+  root.querySelectorAll('[data-mmpaste]').forEach(b => b.onclick = () => { const x = MM_AIHS[b.dataset.mmpaste]; if (x) mmAiPaste(x.hs, x.mode); });
   root.querySelectorAll('[data-mmcopy]').forEach(b => b.onclick = async () => { if (await mmCopy(b.dataset.mmcopy)) toast('Prompt copied. Paste it (Ctrl+V) in any AI chat.'); else prompt('Copy the prompt:', b.dataset.mmcopy); });
   // the chat opens with the prompt in the link; it is ALSO copied, in case that site shows an empty box (then paste it)
   root.querySelectorAll('[data-mmaicp]').forEach(a => a.addEventListener('click', () => { mmCopy(a.dataset.mmaicp).then(ok => { if (ok) toast(a.dataset.paste ? 'Prompt copied, paste it (Ctrl+V)' : `Prompt copied. If the ${a.dataset.ai} box is empty, paste it (Ctrl+V).`); else if (a.dataset.paste) prompt('Copy the prompt, then paste it (Ctrl+V):', a.dataset.mmaicp); }); }));
@@ -561,8 +567,10 @@ const mmHow = c => c.kind === 'reused' ? 'Saved result' : c.status === 'failed' 
 const mmVerdChips = vs => (vs || []).map(x => { const v = x.verdict === 'Same' ? 'Same' : x.verdict === 'Different' ? 'Different' : (x.verdict || '?'); return `<span class="verd ${v === 'Same' ? 'v-same' : 'v-diff'}" title="${esc(x.confidence ? 'Confidence: ' + x.confidence : '')}">${esc(v)}</span>${x.manual ? ` <span class="mmchk" title="${esc('Manual check recommended: ' + x.manual)}">check</span>` : ''}`; }).join(' ');
 async function pgHistory(all) {
   const box = $(all ? 'allhistBody' : 'histBody');
-  box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="hl sub">Loading…</div>`;
+  box.innerHTML = `<div class="filters"><input type="text" class="hq" placeholder="Search hotel names and cities${all ? ', users' : ''}…" value="${esc(H.q)}"><label class="sub"><input type="checkbox" class="hh" ${H.hidden ? 'checked' : ''}> Show hidden</label></div><div class="mmaihw"></div><div class="hl sub">Loading…</div>`;
+  const loadAi = async () => { const w = box.querySelector('.mmaihw'); if (!w) return; w.innerHTML = await mmAiHistHtml(all, H.hidden, H.q); mmAiHistWire(w, loadAi); mmFoldApply(); };
   const load = async () => {
+    loadAi();
     let rows; try { rows = await rpc('mapmate_history', { p_q: H.q, p_hidden: H.hidden, p_all: all, p_limit: 300 }); } catch (e) { box.querySelector('.hl').textContent = e.message; return; }
     // a full audit that finished while nobody had it open: save its result now (the runner does not call MapMate)
     const stale = rows.filter(c => ['queued', 'running'].includes(c.status)).slice(0, 10);

@@ -308,3 +308,20 @@
 .lmeth button[aria-pressed=true] { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(16,24,40,.12); }
 [data-theme=dark] .lmeth { background: #1b2230; border-color: #2c3647; } [data-theme=dark] .lmeth button[aria-pressed=true] { background: #2a3344; color: #fff; }
 .mmset input[type=text] { min-width: 180px; }
+
+/* Check with AI: tips, paste back, fold buttons */
+.mmai .mmaitop { display: flex; align-items: center; gap: 8px; }
+.mmaibtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: flex-start; }
+.mmaib { display: inline-flex; flex-direction: column; gap: 3px; max-width: 220px; }
+.mmaitip { font-size: 11.5px; line-height: 1.35; color: #667085; }
+.mmainote { margin-top: 6px; }
+.mmfl { font-size: 12.5px; white-space: nowrap; }
+.modal.wide { width: min(1000px, 100%); max-height: 92vh; overflow: auto; }
+.mmaipaste textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+.mmaipaste select { margin-left: 6px; }
+.mmaires { margin-top: 12px; display: grid; gap: 8px; }
+.mmaicmp { font-size: 14px; }
+.mmaicmp.mis b { color: #b42318; }
+.mmaisv { margin-top: 8px; font-size: 13px; } .mmaisv .link { margin-right: 10px; }
+.mmaihist { margin: 6px 0 14px; }
+[data-theme=dark] .mmaitip { color: #98a2b3; }
