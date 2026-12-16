@@ -63,7 +63,7 @@
   <section class="card" id="cmp" data-page="compare">
     <div class="cmphead"><h2>Compare hotels</h2>
       <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button><button type="button" data-intab="paste" aria-pressed="false" title="Paste 2 or more rows copied from Excel (with or without the header row)">Paste rows</button></div></div>
-    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Compare</b> sends the hotels to the audit runner: the same full audit research and rules as the <b id="cmpmode"></b> audit, including the double web check on Booking.com, Expedia and Hotels.com and the also-known-as search. Saved in your history.</p>
+    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Compare</b> gives a free result in seconds with the <b id="cmpmode"></b> audit's own rules, your pasted listing links, saved corrections and open web data (it does not use the team's Claude plan). When it is unsure it says so; then use Check with AI. Saved in your history.</p>
     <div class="mmfoldbar"><button type="button" class="link" data-fold="in" data-what="hotels"></button><span class="sub" id="cmpinsum"></span></div>
     <div data-foldbox="in">
     <div id="cmphotels"></div>
@@ -76,7 +76,7 @@
     </div>
     </div>
     <div class="cmpbar">
-      <button type="button" class="btn" id="cmpgo" title="The full audit: same research and rules as a file audit (Booking.com, Expedia, Hotels.com, also known as).">Compare</button>
+      <button type="button" class="btn" id="cmpgo" title="Free check in seconds: the audit rules, your links, saved corrections and open web data. The full audit is switched off (it would use the team's Claude plan).">Compare</button>
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn ghost" id="cmpweb">Check on web again</button>
       <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
@@ -99,7 +99,7 @@
   <section class="card" data-page="feedback"><div class="card-h"><div><h2>Feedback</h2><p>What users sent with "Send feedback".</p></div></div><div class="card-b" id="feedbackBody"></div></section>
   <section class="card" data-page="settings"><div class="card-h"><div><h2>Settings</h2><p>Limits that protect the plan, wait times before the free check, and the trusted-result rule.</p></div></div><div class="card-b" id="settingsBody"></div></section>
 </main>
-<footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Uses the Hotel Mapping Audit runner. MapMate keeps its own history, users and corrections.</span></div></footer>
+<footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Free checks only (no Claude plan use). MapMate keeps its own history, users and corrections.</span></div></footer>
 <div id="toast" class="toast hidden" role="status"></div>
 <div class="login hidden" id="login"><div class="lp">
  <header class="lp-nav"><div class="lp-in"><div class="lp-brand">/*LOGO26*/<span>MapMate</span></div><span class="lp-tag">Vervotech mapping team</span></div></header>
