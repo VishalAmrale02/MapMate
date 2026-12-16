@@ -1113,7 +1113,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   <section class="card" id="cmp" data-page="compare">
     <div class="cmphead"><h2>Compare hotels</h2>
       <div class="modes mmmodes" role="group" aria-label="Task"><button type="button" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button><button type="button" data-mode="rej" aria-pressed="false">Rejected and Add New</button><button type="button" data-intab="paste" aria-pressed="false" title="Paste 2 or more rows copied from Excel (with or without the header row)">Paste rows</button></div></div>
-    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Compare</b> sends the hotels to the audit runner: the same full audit research and rules as the <b id="cmpmode"></b> audit, including the double web check on Booking.com, Expedia and Hotels.com and the also-known-as search. Saved in your history.</p>
+    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). <b>Compare</b> gives a free result in seconds with the <b id="cmpmode"></b> audit's own rules, your pasted listing links, saved corrections and open web data (it does not use the team's Claude plan). When it is unsure it says so; then use Check with AI. Saved in your history.</p>
     <div class="mmfoldbar"><button type="button" class="link" data-fold="in" data-what="hotels"></button><span class="sub" id="cmpinsum"></span></div>
     <div data-foldbox="in">
     <div id="cmphotels"></div>
@@ -1126,7 +1126,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
     </div>
     <div class="cmpbar">
-      <button type="button" class="btn" id="cmpgo" title="The full audit: same research and rules as a file audit (Booking.com, Expedia, Hotels.com, also known as).">Compare</button>
+      <button type="button" class="btn" id="cmpgo" title="Free check in seconds: the audit rules, your links, saved corrections and open web data. The full audit is switched off (it would use the team's Claude plan).">Compare</button>
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn ghost" id="cmpweb">Check on web again</button>
       <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
@@ -1149,7 +1149,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   <section class="card" data-page="feedback"><div class="card-h"><div><h2>Feedback</h2><p>What users sent with "Send feedback".</p></div></div><div class="card-b" id="feedbackBody"></div></section>
   <section class="card" data-page="settings"><div class="card-h"><div><h2>Settings</h2><p>Limits that protect the plan, wait times before the free check, and the trusted-result rule.</p></div></div><div class="card-b" id="settingsBody"></div></section>
 </main>
-<footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Uses the Hotel Mapping Audit runner. MapMate keeps its own history, users and corrections.</span></div></footer>
+<footer><div class="wrap"><span>MapMate · internal tool for the mapping team</span><span>Free checks only (no Claude plan use). MapMate keeps its own history, users and corrections.</span></div></footer>
 <div id="toast" class="toast hidden" role="status"></div>
 <div class="login hidden" id="login"><div class="lp">
  <header class="lp-nav"><div class="lp-in"><div class="lp-brand"><svg width="26" height="26" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#4f46e5"/><path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v3C24 8 10 9 0 19z" fill="#fff" opacity=".08"/><ellipse cx="16" cy="26.2" rx="5.2" ry="1.3" fill="#fff" opacity=".28"/><path d="M16 5.2c-4.5 0-8.1 3.5-8.1 7.9 0 5.5 6.4 11.3 7.3 12.1.5.4 1.1.4 1.6 0 .9-.8 7.3-6.6 7.3-12.1 0-4.4-3.6-7.9-8.1-7.9z" fill="#fff"/><path d="M12.5 13.2l2.5 2.5 4.6-4.8" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MapMate</span></div><span class="lp-tag">Vervotech mapping team</span></div></header>
@@ -1185,7 +1185,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-16-0544';
+const BUILD = 'mapmate-2026-12-16-0650';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -2553,6 +2553,7 @@ function mmAiHistWire(box, reload) {
     try { await rpcSave('mapmate_ai_hide', { p_id: r.id, p_hidden: !r.hidden }, r.hidden ? 'Shown again' : 'Hidden from your view (not deleted)'); } catch (e) { return; } reload && reload(); });
 }
 
+const MM_FULL_AUDIT = false;   // the full audit (audit runner, Claude research agents) is OFF: Compare never uses the team's Claude plan
 // ---------- MapMate: session, Compare wiring, free check, history and admin pages ----------
 const MM_V2DB = { same: 'Same', diff: 'Different', manual: 'Different' };
 const MM_DB2V = { Same: 'same', Different: 'diff', 'Need Manual Check': 'diff' };
@@ -2757,7 +2758,7 @@ function paintMe() {
   $('profname').textContent = ME.name || ME.email; $('profsub').textContent = ME.role === 'admin' ? 'Admin' : 'User';
   $('profav').textContent = (String(ME.name || ME.email).trim().split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
   document.querySelectorAll('[data-admin]').forEach(x => x.classList.toggle('hidden', !isAdmin()));
-  $('mmuse').textContent = `Today: ${ME.used_today} of ${ME.daily_limit} full audits`;
+  $("mmuse").textContent = MM_FULL_AUDIT ? `Today: ${ME.used_today} of ${ME.daily_limit} full audits` : "Free checks · no Claude plan use";
   const b = $('trustbadge'); b.textContent = ME.unseen || 0; b.classList.toggle('hidden', !ME.unseen);
 }
 const mmUse = st => { if (ME && st && st.used_today != null) { ME.used_today = st.used_today + (st.ok ? 1 : 0); ME.daily_limit = st.daily_limit; paintMe(); } };
@@ -2802,10 +2803,27 @@ function cmpAudReset() {   // a new Compare: the earlier audit job keeps running
   Object.assign(CMP_AUD, { job: null, rows: [], st: { status: 'preparing' }, err: '', poll: null, at: Date.now(), gen: CMP_AUD.gen + 1 });
 }
 setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AUD.st) c.textContent = cmpAudClock(Date.now() - CMP_AUD.at); }, 1000);   // live timer
+// The full audit (Compare jobs for the audit runner, Claude research agents) is switched OFF: Compare must never use the team's Claude plan.
+// The code stays below; it only runs if MM_FULL_AUDIT is turned on again (planned: an admin setting "Enable full audit", default off).
 async function cmpAudStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R;
   const force = MM.force, previousOf = MM.previousOf; MM.force = false; MM.previousOf = null;
   let st;
+  if (!MM_FULL_AUDIT) {   // free result only: the audit's own rules + pasted links + saved corrections + OpenStreetMap / Wikidata / Wikipedia, in the browser
+    try {
+      st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
+        p_pairs: mmPairs(R.hs), p_force: !!force });
+    } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'none' }; CMP_AUD.err = e.message; MM.cur = null; mmStartFree('off', gen); } return; }
+    if (CMP_AUD.gen !== gen) return;
+    if (st.reused) {
+      MM.reuse = st.compare; MM.cur = st.compare; CMP_AUD.st = { status: 'none' };
+      CMP_AUD.rows = (st.compare.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} });
+      await mmLoadStates(); cmpPaint(); return;
+    }
+    MM.cur = { id: st.compare_id, kind: 'free' };
+    if (previousOf && (st.previous || []).some(Boolean)) MM.prev = st.previous;
+    CMP_AUD.st = { status: 'none' }; cmpPaint(); mmStartFree('off', gen); return;
+  }
   try {
     st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
       p_pairs: mmPairs(R.hs), p_force: !!force, p_previous_of: previousOf });
@@ -2872,6 +2890,7 @@ const MM_WHY = {
   busy: () => 'Your previous Compare is still running. One full audit at a time per person.',
   failed: () => 'The full audit could not run this time.',
   error: () => 'The pair could not be sent to the full audit' + (CMP_AUD.err ? ` (${CMP_AUD.err})` : '') + '.',
+  off: () => 'The full audit is switched off, so Compare never uses the team\'s Claude plan. This result is free and in seconds.',
   slow_start: () => `The audit runner has not started this Compare after ${MM.settings().wait_start_min} minutes (it may be busy or restarting). It stays in the queue: the full result replaces this when it is ready.`,
   slow_done: () => `The full audit is taking longer than ${MM.settings().wait_done_min} minutes. It keeps running: the full result replaces this when it is ready.`,
 };
@@ -2916,19 +2935,19 @@ function mmRunTick() {
   else {
     const st = CMP_AUD.st || {}, s = st.status;
     if (s === 'done') { done = true; step = 'Complete: the result is below'; }
-    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Running the free check…'; }
+    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = MM.free.reason === 'off' ? 'Complete: the free result is below' : 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Checking with the audit rules, your links and open web data…'; }
     else if (['error', 'failed', 'cancelled'].includes(s)) { done = true; step = 'The full audit could not run'; }
     else if (s === 'preparing') step = 'Sending the hotels to the audit runner…';
     else if (s === 'queued') step = 'Waiting for the audit runner…';
     else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
     else step = 'Starting…';
   }
-  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone('Full audit', Date.now() - RUN.at); }
+  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone(MM_FULL_AUDIT ? 'Full audit' : 'Free check', Date.now() - RUN.at); }
   if (done) mmRunEnd(false);
-  const ms = (RUN.end || Date.now()) - RUN.at, expect = 80000;
+  const ms = (RUN.end || Date.now()) - RUN.at, expect = MM_FULL_AUDIT ? 80000 : 10000;
   box.classList.remove('hidden'); box.classList.toggle('done', done);
   $('mmrunspin').classList.toggle('hidden', done);
-  $('mmrunkind').textContent = 'Full audit';
+  $('mmrunkind').textContent = MM_FULL_AUDIT ? 'Full audit' : 'Free check';
   $('mmrunstep').textContent = step;
   $('mmrunclk').textContent = (done ? (RUN.ok ? 'Complete in ' : 'Ended after ') : 'Running… ') + cmpAudClock(ms);
   $('mmrunbar').style.width = (done ? 100 : Math.min(95, 100 * (1 - Math.exp(-1.2 * ms / expect)) / (1 - Math.exp(-1.2)))) + '%';

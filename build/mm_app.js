@@ -1,3 +1,4 @@
+const MM_FULL_AUDIT = false;   // the full audit (audit runner, Claude research agents) is OFF: Compare never uses the team's Claude plan
 // ---------- MapMate: session, Compare wiring, free check, history and admin pages ----------
 const MM_V2DB = { same: 'Same', diff: 'Different', manual: 'Different' };
 const MM_DB2V = { Same: 'same', Different: 'diff', 'Need Manual Check': 'diff' };
@@ -202,7 +203,7 @@ function paintMe() {
   $('profname').textContent = ME.name || ME.email; $('profsub').textContent = ME.role === 'admin' ? 'Admin' : 'User';
   $('profav').textContent = (String(ME.name || ME.email).trim().split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
   document.querySelectorAll('[data-admin]').forEach(x => x.classList.toggle('hidden', !isAdmin()));
-  $('mmuse').textContent = `Today: ${ME.used_today} of ${ME.daily_limit} full audits`;
+  $("mmuse").textContent = MM_FULL_AUDIT ? `Today: ${ME.used_today} of ${ME.daily_limit} full audits` : "Free checks · no Claude plan use";
   const b = $('trustbadge'); b.textContent = ME.unseen || 0; b.classList.toggle('hidden', !ME.unseen);
 }
 const mmUse = st => { if (ME && st && st.used_today != null) { ME.used_today = st.used_today + (st.ok ? 1 : 0); ME.daily_limit = st.daily_limit; paintMe(); } };
@@ -247,10 +248,27 @@ function cmpAudReset() {   // a new Compare: the earlier audit job keeps running
   Object.assign(CMP_AUD, { job: null, rows: [], st: { status: 'preparing' }, err: '', poll: null, at: Date.now(), gen: CMP_AUD.gen + 1 });
 }
 setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AUD.st) c.textContent = cmpAudClock(Date.now() - CMP_AUD.at); }, 1000);   // live timer
+// The full audit (Compare jobs for the audit runner, Claude research agents) is switched OFF: Compare must never use the team's Claude plan.
+// The code stays below; it only runs if MM_FULL_AUDIT is turned on again (planned: an admin setting "Enable full audit", default off).
 async function cmpAudStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R;
   const force = MM.force, previousOf = MM.previousOf; MM.force = false; MM.previousOf = null;
   let st;
+  if (!MM_FULL_AUDIT) {   // free result only: the audit's own rules + pasted links + saved corrections + OpenStreetMap / Wikidata / Wikipedia, in the browser
+    try {
+      st = await rpc('mapmate_fast_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
+        p_pairs: mmPairs(R.hs), p_force: !!force });
+    } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'none' }; CMP_AUD.err = e.message; MM.cur = null; mmStartFree('off', gen); } return; }
+    if (CMP_AUD.gen !== gen) return;
+    if (st.reused) {
+      MM.reuse = st.compare; MM.cur = st.compare; CMP_AUD.st = { status: 'none' };
+      CMP_AUD.rows = (st.compare.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} });
+      await mmLoadStates(); cmpPaint(); return;
+    }
+    MM.cur = { id: st.compare_id, kind: 'free' };
+    if (previousOf && (st.previous || []).some(Boolean)) MM.prev = st.previous;
+    CMP_AUD.st = { status: 'none' }; cmpPaint(); mmStartFree('off', gen); return;
+  }
   try {
     st = await rpc('mapmate_start', { p_mode: R.mode, p_hotels: R.hs, p_raw: CMP.hotels.slice(0, R.hs.length).map(h => h.row ? { t: h.t, links: {}, row: h.row } : { t: h.t, links: h.links }),
       p_pairs: mmPairs(R.hs), p_force: !!force, p_previous_of: previousOf });
@@ -317,6 +335,7 @@ const MM_WHY = {
   busy: () => 'Your previous Compare is still running. One full audit at a time per person.',
   failed: () => 'The full audit could not run this time.',
   error: () => 'The pair could not be sent to the full audit' + (CMP_AUD.err ? ` (${CMP_AUD.err})` : '') + '.',
+  off: () => 'The full audit is switched off, so Compare never uses the team\'s Claude plan. This result is free and in seconds.',
   slow_start: () => `The audit runner has not started this Compare after ${MM.settings().wait_start_min} minutes (it may be busy or restarting). It stays in the queue: the full result replaces this when it is ready.`,
   slow_done: () => `The full audit is taking longer than ${MM.settings().wait_done_min} minutes. It keeps running: the full result replaces this when it is ready.`,
 };
@@ -361,19 +380,19 @@ function mmRunTick() {
   else {
     const st = CMP_AUD.st || {}, s = st.status;
     if (s === 'done') { done = true; step = 'Complete: the result is below'; }
-    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Running the free check…'; }
+    else if (s === 'none' && MM.free) { if (MM.free.state === 'done') { done = true; step = MM.free.reason === 'off' ? 'Complete: the free result is below' : 'Free check shown: ' + ((MM_WHY[MM.free.reason] || (() => ''))() || 'the full audit could not run'); } else step = 'Checking with the audit rules, your links and open web data…'; }
     else if (['error', 'failed', 'cancelled'].includes(s)) { done = true; step = 'The full audit could not run'; }
     else if (s === 'preparing') step = 'Sending the hotels to the audit runner…';
     else if (s === 'queued') step = 'Waiting for the audit runner…';
     else if (s === 'processing') { if (!RUN.procAt) RUN.procAt = Date.now(); const p = (Date.now() - RUN.procAt) / 1000; step = p < 45 ? 'Searching Booking.com, Expedia and Hotels.com…' : p < 70 ? 'Searching also / formerly known as…' : 'Writing the result…'; }
     else step = 'Starting…';
   }
-  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone('Full audit', Date.now() - RUN.at); }
+  if (done && !RUN.end && /^Complete|saved result/i.test(step)) { RUN.ok = true; mmDone(MM_FULL_AUDIT ? 'Full audit' : 'Free check', Date.now() - RUN.at); }
   if (done) mmRunEnd(false);
-  const ms = (RUN.end || Date.now()) - RUN.at, expect = 80000;
+  const ms = (RUN.end || Date.now()) - RUN.at, expect = MM_FULL_AUDIT ? 80000 : 10000;
   box.classList.remove('hidden'); box.classList.toggle('done', done);
   $('mmrunspin').classList.toggle('hidden', done);
-  $('mmrunkind').textContent = 'Full audit';
+  $('mmrunkind').textContent = MM_FULL_AUDIT ? 'Full audit' : 'Free check';
   $('mmrunstep').textContent = step;
   $('mmrunclk').textContent = (done ? (RUN.ok ? 'Complete in ' : 'Ended after ') : 'Running… ') + cmpAudClock(ms);
   $('mmrunbar').style.width = (done ? 100 : Math.min(95, 100 * (1 - Math.exp(-1.2 * ms / expect)) / (1 - Math.exp(-1.2)))) + '%';
