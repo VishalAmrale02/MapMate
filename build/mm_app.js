@@ -418,7 +418,7 @@ function mmOpenAi(ai, prompt) {
 }
 function mmPickPaint() {   // the small "limit reached?" button next to Compare, only for users while results are hidden
   const b = $('mmaipick'); if (!b) return;
-  if (!ME || mmSees()) { b.classList.add('hidden'); b.innerHTML = ''; return; }
+  if (!ME) { b.classList.add('hidden'); b.innerHTML = ''; return; }
   const ai = mmCompareAi();
   b.classList.remove('hidden');
   b.innerHTML = `<span class="sub">Compare opens <b>${esc(ai)}</b>.</span> <button type="button" class="sm ghost" id="mmaipickb">${esc(ai)} limit reached? Use another AI</button>${ai !== 'ChatGPT' ? ' <button type="button" class="link" id="mmaiback">Switch back to ChatGPT</button>' : ''}
@@ -450,7 +450,9 @@ function mmBatchesHtml(hs) {   // one AI bar per batch (one batch up to 6 hotels
   return (B.length > 1 ? `<div class="mmbatchnote"><b>The list is split into ${B.length} prompts</b> so each stays short enough for a free AI chat: every prompt has hotel 1 plus up to ${MM_BATCH} others (${B.map((b, k) => `part ${k + 1}: hotels ${b.nums.join(', ')}`).join('; ')}). Compare opened part 1; open the others below.</div>` : '')
     + B.map((b, k) => `<div class="pcard">${mmAiHtml(b.hs, '', '', B.length > 1 ? `Part ${k + 1} of ${B.length}: hotels ${b.nums.join(', ')}` : hs.length === 2 ? `${esc(hs[0].HotelName)} and ${esc(hs[1].HotelName)}: check with AI` : `All ${hs.length} hotels: check with AI`, undefined, b.nums, B.length > 1 ? `${k + 1} of ${B.length}` : '')}</div>`).join('');
 }
-function mmGoFull() { mmAskNotify(); if (!mmSees()) { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } mmGoHidden(); return; } if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null; mmRunBegin('full'); cmpRun(undefined, true); }
+function mmGoFull() { mmAskNotify(); if (!mmSees()) { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } mmGoHidden(); return; } if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null;
+  { const hs = CMP.hotels.map(mmHotel).filter(Boolean).slice(0, MM.maxHotels()); if (hs.length >= 2) { const ai = mmCompareAi(), B = mmPromptBatches(hs); mmOpenAi(ai, mmPrompt(B[0].hs, MODE, ai, B[0].nums, B.length > 1 ? `1 of ${B.length}` : '')); } }   // admins too: the AI opens next to the free result
+  mmRunBegin('full'); cmpRun(undefined, true); }
 function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0, ok: false }); MM.step = ''; mmRunTick(); }
 function mmRunEnd(hide) { if (hide) { RUN.kind = null; mmRunTick(); } else if (!RUN.end) RUN.end = Date.now(); }
 function mmRunTick() {
