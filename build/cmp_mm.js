@@ -130,6 +130,7 @@ function cmpPaintInputs() {
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
+  $('cmphotels').classList.toggle('many', CMP.hotels.length > 4);
   $('cmpadd').disabled = CMP.hotels.length >= MM.maxHotels(); mmAiBar(); mmFoldApply();
 }
 function cmpOpen() {
@@ -205,7 +206,7 @@ function cmpSameAddr(A, B) {
 const cmpDigits = z => String(z || '').replace(/\D/g, '');
 const cmpFold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 const cmpSameV = v => v === 'Same' || v === 'Error';   // Duplicate tab: Same / Different; Rejected tab: Error = same hotel
-const cmpPairs = n => { const o = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) o.push([i, j]); return o; };
+const cmpPairs = n => { const o = []; for (let j = 1; j < n; j++) o.push([0, j]); return o; };   // the user's choice (16 Dec): is every hotel the same as hotel 1? 10 hotels = 9 pairs
 function cmpDist(a, b) { if (!a || !b) return null; const p = Math.PI / 180, d = Math.sin((b.lat - a.lat) * p / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin((b.lon - a.lon) * p / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(d)); }
 function cmpDir(a, b) { const p = Math.PI / 180, y = Math.sin((b.lon - a.lon) * p) * Math.cos(b.lat * p), x = Math.cos(a.lat * p) * Math.sin(b.lat * p) - Math.sin(a.lat * p) * Math.cos(b.lat * p) * Math.cos((b.lon - a.lon) * p); const deg = (Math.atan2(y, x) / p + 360) % 360; return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]; }
 const cmpKm = m => m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
@@ -560,6 +561,7 @@ function cmpAudHtml(R, ROWS, OPT = {}) {
       return `<tr><th>${sn(st)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || st}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + (/^both$/i.test(l.forMaster) ? l.both : who(l.forMaster)) : ''}</span>`).join('<br>') : '<span class="sub">not found</span>'}</td></tr>`; }).join('');
     allH = `<div class="pcard audpair mmall"><div class="ptitle"><b>All ${R.hs.length} hotels together</b> ${verd}</div>${dwH}<table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${rowsH}</tbody></table></div>`;
   }
+  if (R.hs.length > 2 && OPT.only == null) allH = mmOverallHtml(R, RW.map((row, n) => { const L = mmLean(row, R, R.pairs[n] || R.pairs[0]); return { verdict: L.v, confidence: L.conf || (row.data || {}).confidence, why: (row.data || {}).reasonShort || '' }; })) + allH;
   return `<div class="audcard">${head} <span class="sub">${OPT.saved ? esc(OPT.sub || '') : '· finished in ' + took}</span></div>` + allH + RW.map((row, n) => {
     if (OPT.only != null && n !== OPT.only) return '';
     const d = row.data || {}, p = R.pairs[n] || R.pairs[0], LN = mmLean(row, R, p), v = LN.v, vc = v === 'Different' ? 'v-diff' : 'v-same';
@@ -738,5 +740,34 @@ $('cmpgo').onclick = () => mmGoFull();
 $('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun();
 $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
-$('cmpclear').onclick = () => { CMP_AUD.gen++; cmpAudStop(); MM.cur = null; MM.reuse = null; CMP.qlOpen = false; if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); mmRunEnd(true); };
+$('cmpclear').onclick = async () => {
+  const typed = PASTE.on ? (PASTE.rows.length || ($('mmptext') || {}).value) : CMP.hotels.some(h => h.t.trim() || Object.values(h.links || {}).some(Boolean));
+  const many = PASTE.on ? PASTE.rows.length > 2 : CMP.hotels.filter(h => h.t.trim()).length > 2;
+  if (many && !await confirmBox('Clear this page?', `This empties the ${PASTE.on ? 'pasted rows and their preview' : 'hotel rows and pasted links'} and the result. Your History is not touched.`, 'Clear', 'Cancel')) return;
+  CMP_AUD.gen++; cmpAudStop(); if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); }
+  Object.assign(CMP_AUD, { job: null, rows: [], st: null, err: '', R: null });
+  MM.cur = null; MM.reuse = null; MM.free = null; MM.prev = null; MM.hidden = null; MM.states = {}; MM.alias = {};
+  CMP.qlOpen = false; CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result';
+  if (PASTE.on) { PASTE.text = ''; PASTE.rows = []; PASTE.how = ''; const t = $('mmptext'); if (t) t.value = ''; mmPastePaint(); mmPasteSync(); }
+  $('modalRoot').innerHTML = '';   // a pasted AI answer box that is still open
+  $('cmpout').innerHTML = ''; $('cmpmapw').classList.add('hidden'); $('cmptabs').classList.add('hidden'); $('cmpcopy').disabled = true;
+  cmpPaintInputs(); cmpPaint(); mmRunEnd(true); if (typed) toast('Cleared');
+};
 document.querySelectorAll('[data-cmptab]').forEach(b => b.onclick = () => { CMP.tab = b.dataset.cmptab; cmpPaint(); });
+
+$('cmpmany').onclick = async () => {
+  const max = MM.maxHotels();
+  const v = await modal({ title: `Add up to ${max} hotels at once`, body: `<div class="sub">One hotel per line: name, address, city / state, country, postal code, in any order. A row copied from Excel works too. Empty lines are skipped.</div>
+    <textarea id="mmmanyt" rows="11" style="width:100%;margin-top:8px" placeholder="Hotel Sai Palace, MG Road 12, Pune, Maharashtra 411001, India&#10;Sai Palace Hotel, M.G. Rd 12, Pune, India"></textarea><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Add these hotels', value: m => m.querySelector('#mmmanyt').value, validate: m => m.querySelector('#mmmanyt').value.split('\n').some(l => l.trim()) ? '' : 'Paste at least one hotel.' }] });
+  if (!v) return;
+  const lines = v.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim());
+  if (PASTE.on) mmInputTab(false);
+  const keep = CMP.hotels.filter(h => h.t.trim() || Object.values(h.links || {}).some(Boolean));
+  const room = max - keep.length, add = lines.slice(0, Math.max(0, room));
+  CMP.hotels = keep.concat(add.map(t => ({ ...cmpNew(), t }))); while (CMP.hotels.length < 2) CMP.hotels.push(cmpNew());
+  CMP.lopen = {}; cmpPaintInputs();
+  const left = lines.length - add.length;
+  if (left > 0) await modal({ title: `Only ${add.length} of ${lines.length} hotels were added`, body: `<div>A Compare takes up to ${max} hotels${keep.length ? ` and ${keep.length} ${keep.length === 1 ? 'row was' : 'rows were'} already filled` : ''}. These ${left} lines were <b>not</b> added; copy them for your next Compare:</div><textarea readonly rows="${Math.min(10, left + 1)}" style="width:100%;margin-top:8px">${esc(lines.slice(add.length).join('\n'))}</textarea>`, buttons: [{ label: 'OK', value: true }] });
+  else toast(`Added ${add.length} hotel${add.length === 1 ? '' : 's'}`);
+};
