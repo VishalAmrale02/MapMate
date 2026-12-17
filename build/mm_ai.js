@@ -166,17 +166,20 @@ async function mmAiPaste(hs, mode, saved) {
         out.querySelectorAll('[data-audcp]').forEach(b => b.onclick = () => mmCopy(b.dataset.audcp).then(() => toast('Copied')));
         return { P, C, au };
       };
-      if (saved) { show(saved.answer, saved.ai, saved.created_at, saved.audit_verdict ? { verdict: saved.audit_verdict } : null); return; }
+      const quiet = !mmSees();   // results hidden from users: the answer is saved for the admin, not shown as a result
+      if (saved) { if (quiet || !saved.answer) { out.innerHTML = '<div class="msg">Saved for the admin. MapMate\'s result is hidden for users.</div>'; return; } show(saved.answer, saved.ai, saved.created_at, saved.audit_verdict ? { verdict: saved.audit_verdict } : null); return; }
       root.querySelector('#mmaigo').onclick = async () => {
         const text = root.querySelector('#mmaitext').value, who = root.querySelector('#mmaiwho').value;
         if (text.trim().length < 20) { root.querySelector('.merr').textContent = "Paste the AI's whole answer first."; return; }
         root.querySelector('.merr').textContent = '';
-        const { P, C, au } = await show(text, who);
+        let P, C, au = null;
+        if (quiet) { P = mmAiParse(text); C = mmAiCheck(P, hs); out.innerHTML = '<div class="msg">Saving…</div>'; } else ({ P, C, au } = await show(text, who));
         try {
           await rpc('mapmate_ai_save', { p_pair_key: key, p_names: hs.map(h => h.HotelName), p_ai: who, p_verdict: C.v, p_confidence: C.conf, p_manual: C.manual || null, p_answer: text.slice(0, 20000),
             p_parsed: { verdict: P.verdict, confidence: P.confidence, verified: C.ok.length, notVerified: C.bad.length, mode: mode || MODE, hotels: hs.map(h => Object.fromEntries(['HotelName', ...MM_ADDR_KEYS].filter(k => h[k]).map(k => [k, String(h[k])]))) } });
-          toast('Checked and saved in your History'); mmAiSavedBar();
-        } catch (e) { toast('Checked, but not saved: ' + e.message); }
+          if (quiet) out.innerHTML = '<div class="msg ok">Saved. Your admin can see it in All history. MapMate\'s result is hidden for users.</div>';
+          toast(quiet ? 'Saved for the admin' : 'Checked and saved in your History'); mmAiSavedBar();
+        } catch (e) { if (quiet) out.innerHTML = `<div class="msg bad">Not saved: ${esc(e.message)}</div>`; toast('Not saved: ' + e.message); }
       };
     } });
 }
@@ -187,7 +190,7 @@ async function mmAiSavedBar() {
   const key = cmpPKey(hs[0], hs[1]);
   let rows = []; try { rows = await rpc('mapmate_ai_list', { p_keys: [key] }); } catch (e) { b.innerHTML = ''; return; }
   MM_AISAVED = rows || [];
-  b.innerHTML = MM_AISAVED.length ? `<div class="mmaisv"><b>Saved AI answers for this pair:</b> ${MM_AISAVED.slice(0, 5).map((r, n) => `<button type="button" class="link" data-mmaisv="${n}">${esc(r.ai || 'AI')} · ${esc(r.verdict || '?')} · ${esc(r.name || r.email)} · ${esc(fmtDT(r.created_at))}</button>`).join(' ')}</div>` : '';
+  b.innerHTML = MM_AISAVED.length ? `<div class="mmaisv"><b>Saved AI answers for this pair:</b> ${MM_AISAVED.slice(0, 5).map((r, n) => `<button type="button" class="link" data-mmaisv="${n}">${esc(r.ai || 'AI')}${mmSees() ? ' · ' + esc(r.verdict || '?') : ''} · ${esc(r.name || r.email)} · ${esc(fmtDT(r.created_at))}</button>`).join(' ')}</div>` : '';
   b.querySelectorAll('[data-mmaisv]').forEach(x => x.onclick = () => mmAiPaste(hs, MODE, MM_AISAVED[+x.dataset.mmaisv]));
 }
 let MM_AISAVED = [];
@@ -198,11 +201,11 @@ async function mmAiHistHtml(all, hidden, q) {
   if (!rows.length) return '';
   MM_AIHIST = rows;
   const mine = r => ME && r.email === ME.email;
-  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer" and "Ask Claude (admin)"; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
+  return `<div class="mmaihist"><div class="mmph"><b>Saved AI answers</b> <span class="sub">(${rows.length}) · from "Paste the AI's answer" and "Ask Claude (admin)"${all ? '; every user\'s checks' : ''}; not full audits</span> <button type="button" class="link mmfl" data-fold="aihist${all ? 'all' : ''}" data-what=""></button></div>
     <div data-foldbox="aihist${all ? 'all' : ''}"><div class="tbl-wrap"><table class="mmtbl"><thead><tr><th>Date</th>${all ? '<th>User</th>' : ''}<th>Hotels</th><th>AI</th><th>Result</th><th>Audit</th><th></th></tr></thead><tbody>${rows.map((r, n) => `<tr class="${r.hidden ? 'mmhid' : ''}">
     <td>${esc(fmtDT(r.created_at))}${r.hidden ? '<br><span class="sub">hidden</span>' : ''}</td>${all ? `<td>${esc(r.name || r.email)}</td>` : ''}<td>${(r.names || []).map((h, k) => `${k + 1}. ${esc(h)}`).join('<br>')}</td><td>${esc(r.ai === MM_CLAUDE_AI ? 'From Claude (checked by MapMate)' : r.ai || '')}</td>
-    <td>${mmVerdChips([{ verdict: r.verdict }])}${r.manual ? '<br><span class="mis">Manual check recommended</span>' : ''}</td><td>${r.audit_verdict ? mmVerdChips([{ verdict: r.audit_verdict }]) + (r.audit_verdict !== r.verdict ? '<br><span class="mis">differs</span>' : '') : '<span class="sub">none yet</span>'}</td>
-    <td class="mmact"><button class="sm" data-aih="${n}">Open</button>${mine(r) ? `<button class="sm ghost" data-aihh="${n}">${r.hidden ? 'Unhide' : 'Hide'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+    ${mmSees() ? `<td>${mmVerdChips([{ verdict: r.verdict }])}${r.manual ? '<br><span class="mis">Manual check recommended</span>' : ''}</td><td>${r.audit_verdict ? mmVerdChips([{ verdict: r.audit_verdict }]) + (r.audit_verdict !== r.verdict ? '<br><span class="mis">differs</span>' : '') : '<span class="sub">none yet</span>'}</td>` : '<td colspan="2"><span class="sub">Saved for the admin</span></td>'}
+    <td class="mmact">${mmSees() ? `<button class="sm" data-aih="${n}">Open</button>` : ''}${mine(r) ? `<button class="sm ghost" data-aihh="${n}">${r.hidden ? 'Unhide' : 'Hide'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
 }
 let MM_AIHIST = [];
 function mmAiHistWire(box, reload) {
