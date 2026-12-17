@@ -485,7 +485,7 @@ const cmpUrl = u => { const t = String(u || '').trim().split(/[;\s]+/)[0]; if (!
 const cmpHost = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 const lk = (u, t) => { const h = cmpUrl(u); return h ? `<a class="lkchip" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(h)}">${esc(t)}</a>` : ''; };
 function cmpPaint() {   // the audit card first (with its loading state from the first second); the instant check only inside the collapsed "Extra info"
-  if (MM.hidden && !mmSees()) { $('cmpcopy').disabled = true; $('cmptabs').classList.add('hidden'); $('cmpmapw').classList.add('hidden'); $('cmpout').classList.remove('hidden'); $('cmpout').innerHTML = mmHiddenHtml(); mmWire($('cmpout')); mmFoldApply(); return; }
+  if (MM.hidden && (!mmSees() || !MM_FULL_AUDIT)) { $('cmpcopy').disabled = true; $('cmptabs').classList.add('hidden'); $('cmpmapw').classList.add('hidden'); $('cmpout').classList.remove('hidden'); $('cmpout').innerHTML = mmHiddenHtml(); mmWire($('cmpout')); mmFoldApply(); return; }
   const R = CMP.res; $('cmpcopy').disabled = !R; $('cmptabs').classList.toggle('hidden', !R);
   document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
   if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? mmMainHtml(CMP_AUD.R) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>' : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
