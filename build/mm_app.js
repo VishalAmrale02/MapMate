@@ -442,7 +442,7 @@ async function mmGoHidden() {
 function mmHiddenHtml() {
   const hs = MM.hidden.hs, pairs = cmpPairs(hs.length);
   return `<div class="audcard mmhidres"><div class="audh"><b>Check these hotels with AI</b></div>
-    <div class="sub" style="margin:4px 0 8px">Compare opened <b>${esc(mmCompareAi())}</b> with the prompt (each hotel's full address, country codes and the field check). The other AIs are below. MapMate's own result is hidden by the admin; you can paste the AI's answer back here to save it for the admin.</div>
+    <div class="sub" style="margin:4px 0 8px">${MM.hidden.saved ? 'A saved Compare: open an AI below with the prompt' : `Compare opened <b>${esc(mmCompareAi())}</b> with the prompt`} (each hotel's full address, country codes and the field check).${MM.hidden.saved ? '' : ' The other AIs are below.'} ${mmSees() ? 'MapMate does not show its own free check; paste the AI\'s answer back here to save it.' : 'MapMate\'s own result is hidden by the admin; you can paste the AI\'s answer back here to save it for the admin.'}</div>
     ${mmBatchesHtml(hs)}</div>`;
 }
 function mmBatchesHtml(hs) {   // one AI bar per batch (one batch up to 6 hotels: hotel 1 + 5 others)
@@ -450,7 +450,8 @@ function mmBatchesHtml(hs) {   // one AI bar per batch (one batch up to 6 hotels
   return (B.length > 1 ? `<div class="mmbatchnote"><b>The list is split into ${B.length} prompts</b> so each stays short enough for a free AI chat: every prompt has hotel 1 plus up to ${MM_BATCH} others (${B.map((b, k) => `part ${k + 1}: hotels ${b.nums.join(', ')}`).join('; ')}). Compare opened part 1; open the others below.</div>` : '')
     + B.map((b, k) => `<div class="pcard">${mmAiHtml(b.hs, '', '', B.length > 1 ? `Part ${k + 1} of ${B.length}: hotels ${b.nums.join(', ')}` : hs.length === 2 ? `${esc(hs[0].HotelName)} and ${esc(hs[1].HotelName)}: check with AI` : `All ${hs.length} hotels: check with AI`, undefined, b.nums, B.length > 1 ? `${k + 1} of ${B.length}` : '')}</div>`).join('');
 }
-function mmGoFull() { mmAskNotify(); if (!mmSees()) { if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } mmGoHidden(); return; } if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null;
+function mmGoFull() { mmAskNotify(); if (!mmSees() || !MM_FULL_AUDIT) {   // no free check result for anyone while the full audit is off (user 17 Dec): Compare opens the AI
+ if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } mmGoHidden(); return; } if (!mmCanRun()) { toast(PASTE.on ? 'Paste at least 2 hotels (each with a hotel name).' : 'Enter at least 2 hotels, one per line.'); return; } MM.force = false; MM.previousOf = null;
   { const hs = CMP.hotels.map(mmHotel).filter(Boolean).slice(0, MM.maxHotels()); if (hs.length >= 2) { const ai = mmCompareAi(), B = mmPromptBatches(hs); mmOpenAi(ai, mmPrompt(B[0].hs, MODE, ai, B[0].nums, B.length > 1 ? `1 of ${B.length}` : '')); } }   // admins too: the AI opens next to the free result
   mmRunBegin('full'); cmpRun(undefined, true); }
 function mmRunBegin(kind) { Object.assign(RUN, { kind, at: Date.now(), end: 0, procAt: 0, ok: false }); MM.step = ''; mmRunTick(); }
@@ -687,7 +688,7 @@ async function mmOpen(id) {
   cmpPaintInputs(); CMP.res = null; CMP.web = null; CMP.tab = 'result';
   const hs = c.hotels || [];
   MM.hidden = null;
-  if (c.result_hidden || !mmSees()) { MM.cur = { id: c.id, kind: c.kind }; MM.reuse = null; MM.free = null; MM.hidden = { hs, state: 'done' }; cmpPaint(); return; }
+  if (c.result_hidden || !mmSees() || !MM_FULL_AUDIT) { MM.cur = { id: c.id, kind: c.kind }; MM.reuse = null; MM.free = null; MM.hidden = { hs, state: 'done', saved: true }; cmpPaint(); return; }
   Object.assign(CMP_AUD, { job: c.job_id ? { id: c.job_id } : null, rows: [], st: { status: 'none' }, err: '', at: Date.parse(c.started_at || c.created_at), R: { hs, mode: c.mode, pairs: cmpPairs(hs.length).map(([i, j]) => ({ i, j })) } });
   MM.cur = c; MM.reuse = null; MM.free = null; MM.prev = null; MM.states = {}; MM.alias = {};
   if (c.kind === 'reused') { MM.reuse = c; CMP_AUD.rows = (c.previous || []).map(x => x && x.row ? x.row : { verdict: x ? x.verdict : 'Needs Manual Check', data: {} }); }
@@ -702,7 +703,7 @@ async function mmOpen(id) {
   $('cmpout').classList.remove('hidden'); cmpPaint();
   if (CMP_AUD.poll) cmpAudPoll(gen);
   const n = hs.length; if (n >= 2) cmpRun();   // the quick look again (Extra info, map); the saved result above does not change
-  if (runFree && n >= 2) mmStartFree('off', gen);
+  if (runFree && n >= 2 && MM_FULL_AUDIT) mmStartFree('off', gen);
 }
 
 // ---------- history ----------
