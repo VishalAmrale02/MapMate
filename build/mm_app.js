@@ -67,7 +67,8 @@ function loginStep(st) {
   $('lsetupBox').classList.toggle('hidden', st !== 'setup'); $('lsetpwBox').classList.toggle('hidden', st !== 'setpw');
   $('lsteps').classList.toggle('hidden', !['setup', 'setcode', 'setpw'].includes(st));
   $('lsteps').querySelectorAll('span').forEach(x => x.classList.toggle('on', +x.dataset.s === (st === 'setpw' ? 2 : 1)));
-  $('lforgot').classList.toggle('hidden', !['email', 'signin'].includes(st)); $('lback').classList.toggle('hidden', !['forgot', 'prove'].includes(st));
+  $('lforgot').classList.toggle('hidden', !['email', 'signin'].includes(st)); $('lforgotT').textContent = st === 'signin' ? 'Show new QR code' : 'Lost or broken authenticator? Get a new QR code';
+  $('lqrhint').classList.toggle('hidden', st !== 'signin'); $('lqrhint').textContent = LADMIN ? 'New phone or lost authenticator? Admins need a code from another admin.' : 'New phone or lost authenticator? Type your password above, then press Show new QR code.'; $('lback').classList.toggle('hidden', !['forgot', 'prove'].includes(st));
   setTimeout(() => ({ email: $('lemail'), signin: LADMIN || LMETH === 'pw' ? $('lpass') : $('lcode'), setup: $('lscode'), setcode: $('lcode'), setpw: !$('lnameRow').classList.contains('hidden') ? $('lname') : $('lnp1'), forgot: $('lemail'), prove: pr === 'rc' ? $('lrc') : $('lpass') })[st].focus(), 30);
 }
 function showLogin(msg, ok) {
@@ -120,7 +121,14 @@ function signedInWith(d) {
 $('lmeth').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { LMETH = b.dataset.lm; try { localStorage.setItem('mapmateMeth', LMETH); } catch (e) {} loginStep('signin'); lmsg(''); });
 try { LMETH = localStorage.getItem('mapmateMeth') === 'code' ? 'code' : 'pw'; } catch (e) {}
 function toProve() { LPROOF = 'both'; ['lpass', 'lcode', 'lrc'].forEach(id => $(id).value = ''); loginStep('prove'); lmsg(''); }
-$('lforgot').onclick = () => { if (LSTATE === 'signin') return toProve(); if (LEMAIL) $('lemail').value = LEMAIL; loginStep('forgot'); lmsg(''); };
+$('lforgot').onclick = () => { if (LSTATE === 'signin') {   // what is already typed counts as the proof: a user's password (or app code), an admin's password and code
+    const usePw = LADMIN || LMETH === 'pw', pw = usePw ? $('lpass').value : '', code = LADMIN || LMETH === 'code' ? $('lcode').value.replace(/\D/g, '') : '';
+    toProve(); const ready = LADMIN ? pw && code.length === 6 : pw || code.length === 6;
+    if (ready) { $('lpass').value = pw; $('lcode').value = code; $('loginForm').requestSubmit(); }
+    else if (LADMIN) { LPROOF = 'rc'; loginStep('prove'); }
+    return;
+  }
+  if (LEMAIL) $('lemail').value = LEMAIL; loginStep('forgot'); lmsg(''); };
 $('lback').onclick = () => { if (MM.token) return location.reload(); loginStep('email'); lmsg(''); };   // opened from "New phone or authenticator" while signed in: back to the app
 $('laskadm').onclick = async () => {
   try { const { error } = await sb.rpc('mapmate_request_reset', { p_email: LEMAIL }); if (error) throw error; } catch (e) { return lmsg(String(e.message || e), true); }
