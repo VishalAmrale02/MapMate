@@ -77,6 +77,7 @@ function showLogin(msg, ok) {
   $('login').classList.remove('hidden'); document.body.classList.add('locked');
   try { $('lemail').value = $('lemail').value || localStorage.getItem('mapmateEmail') || ''; } catch (e) {}
   loginStep('email'); lmsg(msg || '', !ok && !!msg);
+  mmThemeSignIn();
   const p = pendGet(); if (p && !MM.token) resumeQr(p).catch(() => {});
 }
 // the QR code on this tab: only its token is kept, so a refresh or a second click shows the SAME QR code again
@@ -105,7 +106,7 @@ const PW_ERR = { too_short: 'The password must be at least 8 characters.', too_c
 function paintPwRules() {
   const p = $('lnp1').value, bad = pwProblems(p);
   $('lnpRules').innerHTML = `<div class="${!p ? '' : bad.length ? 'no' : 'ok'}">${!p ? '' : bad.length ? '✗ ' : '✓ '}${bad.length && p.length >= 8 ? 'That is one of the most common passwords. Please choose another one.' : 'At least 8 characters.'}</div>${!bad.length && pwWeak(p) ? '<div class="warn">This password is easy to guess. A longer one is safer (you can still use it).</div>' : ''}`;
-  const p2 = $('lnp2').value; $('lnpMatch').innerHTML = p2 ? (p2 === p ? '<span style="color:#067647">✓ Passwords match</span>' : '<span style="color:#b42318">✗ Passwords do not match</span>') : '';
+  const p2 = $('lnp2').value; $('lnpMatch').innerHTML = p2 ? (p2 === p ? '<span class="okm">✓ Passwords match</span>' : '<span class="mis">✗ Passwords do not match</span>') : '';
 }
 ['lnp1', 'lnp2'].forEach(id => $(id).addEventListener('input', paintPwRules));
 function showQr(d) {   // standard authenticator QR (TOTP: 6 digits, 30 s): shows as "MapMate" with the email in Microsoft / Google Authenticator
@@ -300,8 +301,7 @@ function paintMode() {
 }
 document.querySelectorAll('.mmmodes [data-mode]').forEach(b => b.onclick = () => { MODE = b.dataset.mode; try { localStorage.setItem('mapmateMode', MODE); } catch (e) {} paintMode(); });
 // theme (same toggle as the audit portal)
-function paintTheme() { const d = document.documentElement.getAttribute('data-theme') === 'dark'; $('themeIcon').innerHTML = d ? SUN : MOON; $('themeLabel').textContent = d ? 'Light mode' : 'Dark mode'; $('themebtn').setAttribute('aria-pressed', d ? 'true' : 'false'); }
-$('themebtn').onclick = () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; if (d) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme'); try { localStorage.setItem('mapmateTheme', d ? 'dark' : 'light'); } catch (e) {} paintTheme(); };
+// themes: build/mm_themes.js
 
 // ---------- Compare -> the real audit runner (hidden "compare" job, exactly like the audit portal's Compare tab) ----------
 function mmPairs(hs) {   // what the database needs to find the same pair again (names / cities / streets in the Compare tab's own spelling)
@@ -478,7 +478,7 @@ async function mmSetCompareAi(ai) {
   rpc('mapmate_pref_set', { p_key: 'compare_ai', p_value: ai }).catch(() => {});   // remembered for the person on every device (database change 022); this browser remembers it anyway
   mmPickPaint();
 }
-async function mmLoadPrefs() { try { const p = await rpc('mapmate_prefs'); if (ME && p) ME.prefs = p; } catch (e) {} mmPickPaint(); }
+async function mmLoadPrefs() { const n = mmThemeN; try { const p = await rpc('mapmate_prefs'); if (ME && p) { if (n !== mmThemeN || mmThemeBusy) p.theme = (ME.prefs || {}).theme; ME.prefs = p; } } catch (e) {} mmPickPaint(); if (!mmThemeBusy) mmThemeSync(); }
 function mmOpenAi(ai, prompt) {
   const url = MM_CAI_FILL[ai] ? MM_CAI[ai] + encodeURIComponent(prompt) : MM_CAI[ai];
   window.open(url, '_blank', 'noopener');
@@ -886,9 +886,9 @@ const MM_TSET = [
 async function pgSettings() {
   const box = $('settingsBody'); await loadMe().catch(() => {}); const s = (ME && ME.settings) || {};
   const cc = await mmConnectorHtml();
-  box.innerHTML = mmVisHtml() + cc + `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
+  box.innerHTML = mmThemeSetHtml() + mmVisHtml() + cc + `<h3 class="mmh3">Who can join</h3><div class="mmset">${MM_TSET.map(([k, t, d, f]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="text" data-tk="${k}" value="${esc(f(s[k]))}" placeholder="${k === 'join_code' ? 'off' : 'vervotech.com'}"><button class="sm" data-ts="${k}">Save</button></label>`).join('')}</div>
     <h3 class="mmh3">Limits</h3><div class="mmset">${MM_SET.map(([k, t, d]) => `<label class="mmsetrow"><span><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></span><input type="number" min="0" step="1" data-sk="${k}" value="${esc(s[k] ?? '')}"><button class="sm" data-ss="${k}">Save</button></label>`).join('')}</div>`;
-  mmConnectorWire(box, pgSettings); mmVisWire(box, pgSettings); mmFoldApply();
+  mmConnectorWire(box, pgSettings); mmVisWire(box, pgSettings); mmThemeSetWire(box, pgSettings); mmFoldApply();
   box.querySelectorAll('[data-ts]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ts, v = box.querySelector(`[data-tk="${k}"]`).value;
     try { await rpcSave('mapmate_admin_text_setting', { p_key: k, p_value: v }, k === 'join_code' ? (v.trim() ? 'Join code saved' : 'Join code switched off') : 'Allowed domains saved'); } catch (er) { toast(er.message); return; } pgSettings(); });
   box.querySelectorAll('[data-ss]').forEach(b => b.onclick = async e => { e.preventDefault(); const k = b.dataset.ss, v = +box.querySelector(`[data-sk="${k}"]`).value;

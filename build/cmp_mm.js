@@ -618,7 +618,7 @@ async function cmpMap() {
   $('cmpmap').innerHTML = '';
   cmpLmap = LF.map('cmpmap'); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(cmpLmap);
   have.forEach(x => LF.marker([x.lat, x.lon]).addTo(cmpLmap).bindTooltip(`${x.i + 1}: ${R.hs[x.i].HotelName}${x.level === 'city' ? ' (approximate, city level)' : ''}`, { permanent: true }));
-  R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) LF.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: '#2563eb', weight: 2, dashArray: a.level === 'city' || b.level === 'city' ? '6 6' : null }).addTo(cmpLmap).bindTooltip(cmpKm(cmpDist(a, b))); });
+  R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) LF.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: getComputedStyle(document.documentElement).getPropertyValue('--info-solid').trim(), weight: 2, dashArray: a.level === 'city' || b.level === 'city' ? '6 6' : null }).addTo(cmpLmap).bindTooltip(cmpKm(cmpDist(a, b))); });
   if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
   else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }

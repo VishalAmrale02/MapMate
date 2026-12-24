@@ -19,3 +19,10 @@ Compare hotels for the Vervotech mapping team. Built from the Compare hotels tab
 ## Files
 - `supabase/001_mapmate_tables.sql`, `002_mapmate_functions.sql`, `003_mapmate_admins.sql`: database setup (already applied).
 - The page is generated from the audit portal's code plus MapMate's own parts; edit `index.html` directly for small changes.
+
+## Themes
+- All colours, fonts and corner sizes are in `build/mm_tokens.css`, one block per theme (Indigo, Clean light, Ocean, Sunny, Plum, Dark).
+  The other CSS files only use the names; `build/build.py` stops if a colour is written anywhere else.
+- `build/mm_themes.js` has the names, the Theme button, the Dark mode button and the team theme in Settings.
+- The choice is kept per person in `mapmate_user_prefs.theme` and the team theme in `mapmate_settings.default_theme` (`supabase/027_mapmate_themes.sql`, undo `027_undo.sql`).
+- After changing anything in `build/`, run `python3 build/build.py`: it writes `index.html`.
