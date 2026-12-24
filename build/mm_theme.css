@@ -340,3 +340,8 @@ details.mmpd{border:1px solid var(--line,#e4e7ec);border-radius:8px;margin:6px 0
 
 .mmrcode { font: 700 28px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; text-align: center; margin: 14px 0; padding: 14px; border-radius: 10px; background: var(--accent-50, #eef2ff); color: var(--accent-700); user-select: all; }
 [data-theme=dark] .mmrcode { background: #2a3344; color: #fff; }
+.ltwo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 6px; } .ltwo.hidden { display: none; }
+.login .box .ltwo button { height: auto; min-height: 0; width: auto; margin: 0; box-shadow: none; justify-content: flex-start; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 11px 12px; border: 1.5px solid #cfd6e1; border-radius: 11px; background: #fff; color: #344054; font: inherit; cursor: pointer; }
+.login .box .ltwo button b { font-size: 14px; } .login .box .ltwo button span { font-size: 12.5px; line-height: 1.35; color: #667085; font-weight: 400; }
+.login .box .ltwo button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-50, #eef2ff); } .login .box .ltwo button[aria-pressed=true] b { color: var(--accent-700); }
+[data-theme=dark] .login .box .ltwo button { background: #1b2230; border-color: #2c3647; color: #e4e7ec; } [data-theme=dark] .login .box .ltwo button span { color: #98a2b3; } [data-theme=dark] .login .box .ltwo button[aria-pressed=true] { background: #2a3344; border-color: var(--accent); } [data-theme=dark] .login .box .ltwo button[aria-pressed=true] b { color: #fff; }
