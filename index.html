@@ -1192,7 +1192,8 @@ details.mmpd{border:1px solid var(--line,#e4e7ec);border-radius:8px;margin:6px 0
   <div id="lsetpwBox" class="hidden lsetpw"><label class="f hidden" id="lnameRow">Your full name <input type="text" id="lname" autocomplete="name" maxlength="80"></label><label class="f">Choose your password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp1" autocomplete="new-password"></span></label><div id="lnpRules" class="lrules"></div><label class="f">Type it again <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp2" autocomplete="new-password"></span></label><div id="lnpMatch" class="sub"></div></div>
   <div class="msg" id="lmsg"></div>
   <button id="lgo" type="submit">Proceed</button>
-  <button type="button" class="lsec" id="lforgot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Lost or broken authenticator? Get a new QR code</button>
+  <button type="button" class="lsec" id="lforgot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span id="lforgotT">Lost or broken authenticator? Get a new QR code</span></button>
+  <div class="sub hidden" id="lqrhint" style="text-align:center"></div>
   <button type="button" class="link hidden" id="laskadm">I have none of these: ask the admins</button>
   <button type="button" class="link hidden" id="lback">← Back</button>
   <div class="lfoot">Mapping team only. You sign in once on this browser and stay signed in (renewed each time you use MapMate) until you sign out.</div>
@@ -1205,7 +1206,7 @@ details.mmpd{border:1px solid var(--line,#e4e7ec);border-radius:8px;margin:6px 0
 <script>
 // ---------- MapMate: base (same client setup as the Hotel Mapping Audit portal) ----------
 const cfg = window.MAPMATE_CONFIG || {};
-const BUILD = 'mapmate-2026-12-24-0918';
+const BUILD = 'mapmate-2026-12-24-0937';
 let saveN = 0, saveT = null;
 function paintSave(state, text) { const e = document.getElementById('savei'); if (!e) return; e.className = 'savei ' + state; e.textContent = text; clearTimeout(saveT); if (state === 'ok') saveT = setTimeout(() => e.classList.add('hidden'), 4000); }
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - nothing can be saved until it is back'));
@@ -2835,7 +2836,8 @@ function loginStep(st) {
   $('lsetupBox').classList.toggle('hidden', st !== 'setup'); $('lsetpwBox').classList.toggle('hidden', st !== 'setpw');
   $('lsteps').classList.toggle('hidden', !['setup', 'setcode', 'setpw'].includes(st));
   $('lsteps').querySelectorAll('span').forEach(x => x.classList.toggle('on', +x.dataset.s === (st === 'setpw' ? 2 : 1)));
-  $('lforgot').classList.toggle('hidden', !['email', 'signin'].includes(st)); $('lback').classList.toggle('hidden', !['forgot', 'prove'].includes(st));
+  $('lforgot').classList.toggle('hidden', !['email', 'signin'].includes(st)); $('lforgotT').textContent = st === 'signin' ? 'Show new QR code' : 'Lost or broken authenticator? Get a new QR code';
+  $('lqrhint').classList.toggle('hidden', st !== 'signin'); $('lqrhint').textContent = LADMIN ? 'New phone or lost authenticator? Admins need a code from another admin.' : 'New phone or lost authenticator? Type your password above, then press Show new QR code.'; $('lback').classList.toggle('hidden', !['forgot', 'prove'].includes(st));
   setTimeout(() => ({ email: $('lemail'), signin: LADMIN || LMETH === 'pw' ? $('lpass') : $('lcode'), setup: $('lscode'), setcode: $('lcode'), setpw: !$('lnameRow').classList.contains('hidden') ? $('lname') : $('lnp1'), forgot: $('lemail'), prove: pr === 'rc' ? $('lrc') : $('lpass') })[st].focus(), 30);
 }
 function showLogin(msg, ok) {
@@ -2888,7 +2890,14 @@ function signedInWith(d) {
 $('lmeth').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { LMETH = b.dataset.lm; try { localStorage.setItem('mapmateMeth', LMETH); } catch (e) {} loginStep('signin'); lmsg(''); });
 try { LMETH = localStorage.getItem('mapmateMeth') === 'code' ? 'code' : 'pw'; } catch (e) {}
 function toProve() { LPROOF = 'both'; ['lpass', 'lcode', 'lrc'].forEach(id => $(id).value = ''); loginStep('prove'); lmsg(''); }
-$('lforgot').onclick = () => { if (LSTATE === 'signin') return toProve(); if (LEMAIL) $('lemail').value = LEMAIL; loginStep('forgot'); lmsg(''); };
+$('lforgot').onclick = () => { if (LSTATE === 'signin') {   // what is already typed counts as the proof: a user's password (or app code), an admin's password and code
+    const usePw = LADMIN || LMETH === 'pw', pw = usePw ? $('lpass').value : '', code = LADMIN || LMETH === 'code' ? $('lcode').value.replace(/\D/g, '') : '';
+    toProve(); const ready = LADMIN ? pw && code.length === 6 : pw || code.length === 6;
+    if (ready) { $('lpass').value = pw; $('lcode').value = code; $('loginForm').requestSubmit(); }
+    else if (LADMIN) { LPROOF = 'rc'; loginStep('prove'); }
+    return;
+  }
+  if (LEMAIL) $('lemail').value = LEMAIL; loginStep('forgot'); lmsg(''); };
 $('lback').onclick = () => { if (MM.token) return location.reload(); loginStep('email'); lmsg(''); };   // opened from "New phone or authenticator" while signed in: back to the app
 $('laskadm').onclick = async () => {
   try { const { error } = await sb.rpc('mapmate_request_reset', { p_email: LEMAIL }); if (error) throw error; } catch (e) { return lmsg(String(e.message || e), true); }

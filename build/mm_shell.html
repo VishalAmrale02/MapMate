@@ -127,7 +127,8 @@
   <div id="lsetpwBox" class="hidden lsetpw"><label class="f hidden" id="lnameRow">Your full name <input type="text" id="lname" autocomplete="name" maxlength="80"></label><label class="f">Choose your password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp1" autocomplete="new-password"></span></label><div id="lnpRules" class="lrules"></div><label class="f">Type it again <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp2" autocomplete="new-password"></span></label><div id="lnpMatch" class="sub"></div></div>
   <div class="msg" id="lmsg"></div>
   <button id="lgo" type="submit">Proceed</button>
-  <button type="button" class="lsec" id="lforgot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Lost or broken authenticator? Get a new QR code</button>
+  <button type="button" class="lsec" id="lforgot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span id="lforgotT">Lost or broken authenticator? Get a new QR code</span></button>
+  <div class="sub hidden" id="lqrhint" style="text-align:center"></div>
   <button type="button" class="link hidden" id="laskadm">I have none of these: ask the admins</button>
   <button type="button" class="link hidden" id="lback">← Back</button>
   <div class="lfoot">Mapping team only. You sign in once on this browser and stay signed in (renewed each time you use MapMate) until you sign out.</div>
