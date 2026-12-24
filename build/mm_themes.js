@@ -1,5 +1,5 @@
 // ---------- themes: the values are in mm_tokens.css; here only the names, the picker and remembering the choice ----------
-const MM_THEMES = [['indigo', 'Indigo', 'The look until now'], ['clean', 'Clean light', 'White and grey'], ['ocean', 'Ocean', 'Navy and blue'], ['sunny', 'Sunny', 'Yellow and black'], ['plum', 'Plum', 'Pink and plum'], ['dark', 'Dark', 'Easy on the eyes']];
+const MM_THEMES = [['indigo', 'Indigo', 'The look until now'], ['clean', 'Clean light', 'White and grey'], ['ocean', 'Ocean', 'Navy and blue'], ['sunny', 'Sunny', 'Yellow and black'], ['plum', 'Plum', 'Pink and plum'], ['dark', 'Dark', 'Easy on the eyes'], ['earth', '3D Earth', 'Turns while you scroll']];
 const mmThemeOk = t => MM_THEMES.some(x => x[0] === t);
 const mmThemeName = t => (MM_THEMES.find(x => x[0] === t) || ['', ''])[1];
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
