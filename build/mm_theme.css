@@ -309,3 +309,11 @@ details.mmpd{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding
 .mmthp span { padding: 6px 8px; display: grid; align-content: space-between; justify-items: start; color: var(--ink); font-weight: 700; font-size: 14px; line-height: 1.1; } .mmthp em { width: 60%; height: 14px; background: var(--btn); border-radius: min(var(--r-btn), 7px); }
 .mmthn { font-size: 13.5px; font-weight: 650; } .mmthn small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 .mmsetrow select { width: 100%; }
+/* 3D Earth theme: the picture sits behind everything and never takes a click */
+#earth { position: fixed; inset: 0; z-index: -1; pointer-events: none; } #earth canvas { display: block; width: 100%; height: 100%; } #earth[hidden] { display: none; }
+#earth.flat canvas { display: none; } #earth.flat::before { content: ""; position: absolute; left: 64%; top: 46%; width: min(120vh, 80vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--globe); opacity: .8; }
+main.wrap > .card { background: var(--page-card); }
+[data-theme="earth"] body:has(> #login:not(.hidden)) > :not(#login, #earth, #toast, #modalRoot) { visibility: hidden; }   /* the sign-in page is see-through here */
+[data-theme="earth"] :is(.lp-feat, body > footer) { background: var(--veil); } [data-theme="earth"] body > footer { padding-bottom: 18px; }
+@media (max-width: 900px) { [data-theme="earth"] .lp-hero { background: var(--veil); } }
+.mmthp { position: relative; } .mmthp::after { content: ""; position: absolute; right: 8px; top: 9px; width: 34px; height: 34px; border-radius: 50%; background: var(--globe); }
