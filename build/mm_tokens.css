@@ -1,0 +1,91 @@
+  /* ================= MapMate themes: the ONLY place with colours, fonts and corner sizes =================
+     Every rule in aud_css.css, mm.css and mm_theme.css uses these names. To change a theme, change its values here.
+     To add a theme: copy one block, give it a new name, and add that name in build/mm_themes.js (MM_THEMES),
+     in the small script at the top of mm_shell.html and in the database list (027). build.py stops if a colour is written elsewhere. */
+  :root, [data-theme] {   /* Indigo: the look since 15 Dec, and the base of every other theme */
+    color-scheme: light;
+    /* page, cards, fields */
+    --bg: #f5f6fa; --card: #ffffff; --field: #ffffff; --soft: #f8fafc; --soft-2: #f1f5f9; --seg-on: #ffffff; --seg-ink: var(--accent-700);
+    --line: #e3e7ee; --line-2: #eef1f6; --line-3: #cfd6e1;
+    /* text */
+    --ink: #0f172a; --ink-2: #334155; --muted: #5b6b82; --faint: #66758c;
+    /* main colour: buttons, links, current item */
+    --accent: #4f46e5; --accent-700: #4338ca; --accent-50: #eef2ff; --accent-100: #d5dcfe; --accent-ring: rgb(79 70 229 / .16);
+    --btn: var(--accent); --btn-hover: var(--accent-700); --on-accent: #ffffff; --logo: var(--accent); --link-line: none; --num-bg: var(--accent-50); --num-ink: var(--accent-700);
+    /* results: Same (green), Different (red), unsure (amber), running (blue) */
+    --ok: #067647; --ok-bg: #ecfdf3; --ok-line: #a6e9c0; --ok-solid: #16a34a;
+    --err: #b42318; --err-bg: #fef3f2; --err-line: #fbc9c4; --err-solid: #d92d20;
+    --warn: #92500a; --warn-bg: #fffaeb; --warn-line: #fbdc8e; --warn-solid: #f59e0b;
+    --info: #1d4ed8; --info-bg: #eff6ff; --info-line: #bfdbfe; --info-solid: #2563eb;
+    --neutral: #475467; --neutral-bg: #f2f4f7; --tag: #6b21a8; --tag-bg: #f3e8ff; --badge: #d9153f;
+    /* "Rejected and Add New" task colour */
+    --rej: #dc2626; --rej-700: #b91c1c; --rej-50: #fef2f2; --rej-100: #fecaca; --rej-ring: rgb(220 38 38 / .18); --seg-rej: #b91c1c;
+    /* side menu and top bar */
+    --nav-bg: #ffffff; --nav-ink: #0f172a; --nav-ink-2: #475569; --nav-muted: #64748b; --nav-line: #e3e7ee; --nav-hover: #f1f5f9; --nav-on: var(--accent-50); --nav-on-ink: var(--accent-700); --nav-out: var(--err);
+    --brand-bg: var(--nav-bg); --brand-ink: var(--nav-ink); --brand-muted: var(--nav-muted); --top-bg: rgb(255 255 255 / .86);
+    /* sign-in page */
+    --lp-bg: #ffffff; --lp-bar: rgb(255 255 255 / .8); --lp-bar-ink: var(--ink); --lp-bar-line: var(--line); --lp-tag-ink: var(--muted); --lp-tag-line: var(--line);
+    --hero-bg: radial-gradient(700px 380px at 12% 0%, rgb(99 102 241 / .14), transparent 70%), radial-gradient(600px 360px at 95% 30%, rgb(14 165 233 / .08), transparent 70%), #f7f8fc;
+    --hero-ink: var(--ink); --hero-ink-2: #475569; --hero-tag-bg: var(--accent-50); --hero-tag-ink: var(--accent-700); --hero-tag-line: var(--accent-100); --tick-bg: var(--accent-50); --tick: var(--accent);
+    --hero-grid: rgb(99 102 241 / .07); --map: none; --map-street: transparent; --map-water: transparent;
+    --box-line: var(--line); --box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 24px 60px -12px rgb(30 27 75 / .18); --lp-ic-bg: var(--accent-50); --lp-ic: var(--accent); --lp-card: var(--card); --foot-bg: #f7f8fc; --foot-ink: var(--muted);
+    /* small things */
+    --toast-bg: #0f172a; --toast-ink: #ffffff; --toast-muted: #c7d2fe; --scrim: rgb(15 23 42 / .45); --shade: 15 23 42; --glaze: 255 255 255; --shadow: 0 1px 2px rgb(15 23 42 / .04), 0 6px 24px rgb(15 23 42 / .05);
+    --qr-bg: #ffffff; --qr-ink: #1f2937;   /* the QR code stays dark on white in every theme, so phones can read it */
+    /* letters and corners */
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius: 16px; --r-btn: 10px; --r-field: 10px; --r-in: 12px; --r-box: 20px; --r-pill: 999px; --r-nav: 10px;
+    /* names used by the audit portal's code */
+    --blue-600: var(--accent); --blue-700: var(--accent-700); --blue-50: var(--accent-50); --blue-300: var(--accent-100); --nav-acc: var(--accent); --navy-900: var(--nav-bg); --navy-800: var(--nav-bg);
+  }
+  [data-theme="clean"] {   /* Clean light: white and grey, dark buttons, nothing extra */
+    --bg: #ffffff; --soft: #f7f7f8; --soft-2: #efeff1; --line: #e2e2e6; --line-2: #ededf0; --line-3: #c9c9d0;
+    --ink: #18181b; --ink-2: #3f3f46; --muted: #62626b; --faint: #6b6b75;
+    --accent: #27272a; --accent-700: #18181b; --accent-50: #f0f0f2; --accent-100: #d9d9de; --accent-ring: rgb(39 39 42 / .16); --btn-hover: #000000; --link-line: underline;
+    --nav-ink: #18181b; --nav-ink-2: #52525b; --nav-muted: #6b6b75; --nav-line: #e2e2e6; --nav-hover: #f4f4f5; --shadow: none; --shade: 24 24 27;
+    --hero-bg: #f4f4f5; --hero-ink-2: #3f3f46; --hero-grid: transparent; --hero-tag-bg: #ffffff; --tick-bg: #ffffff; --foot-bg: #ffffff; --toast-bg: #18181b; --toast-muted: #d4d4d8;
+    --box-shadow: 0 16px 40px -16px rgb(24 24 27 / .2);
+    --radius: 12px; --r-btn: 8px; --r-field: 8px; --r-in: 10px; --r-box: 14px; --r-nav: 8px;
+  }
+  [data-theme="ocean"] {   /* Ocean: deep navy menu and front page, bright blue buttons */
+    --bg: #ffffff; --soft: #f3f7fd; --soft-2: #e9f0fa; --line: #d6dfec; --line-2: #e7edf6; --line-3: #bccbe0;
+    --ink: #0b1d3a; --ink-2: #2b3f61; --muted: #526480; --faint: #5b6d89;
+    --accent: #0a5cff; --accent-700: #0847c7; --accent-50: #e8f0ff; --accent-100: #c5d9ff; --accent-ring: rgb(10 92 255 / .2);
+    --nav-bg: #0b2a5b; --nav-ink: #ffffff; --nav-ink-2: #d5e2f8; --nav-muted: #a9c0e6; --nav-line: rgb(255 255 255 / .16); --nav-hover: rgb(255 255 255 / .1); --nav-on: #0a5cff; --nav-on-ink: #ffffff; --nav-out: #ffc2bd; --top-bg: rgb(255 255 255 / .92);
+    --lp-bar: #0b2a5b; --lp-bar-ink: #ffffff; --lp-bar-line: rgb(255 255 255 / .16); --lp-tag-ink: #ffffff; --lp-tag-line: rgb(255 255 255 / .4);
+    --hero-bg: #0b2a5b; --hero-ink: #ffffff; --hero-ink-2: #cfddf5; --hero-tag-bg: #1d4480; --hero-tag-ink: #ffffff; --hero-tag-line: transparent; --tick-bg: #ffffff; --hero-grid: transparent; --map: block; --map-street: #17407f; --map-water: #103673;
+    --box-line: transparent; --box-shadow: 0 24px 60px rgb(0 0 0 / .3); --lp-ic-bg: #0a5cff; --lp-ic: #ffffff; --foot-bg: #0b2a5b; --foot-ink: #cfddf5; --shadow: none; --toast-bg: #0b1d3a; --shade: 11 29 58;
+    --font: "Figtree", "Segoe UI", system-ui, sans-serif; --radius: 12px; --r-box: 16px;
+  }
+  [data-theme="sunny"] {   /* Sunny: yellow and black, square corners */
+    --bg: #ffffff; --soft: #f7f6f3; --soft-2: #eeece6; --seg-on: #171717; --seg-ink: #ffffff; --seg-rej: #ffb4ad; --line: #d9d9d9; --line-2: #e8e8e8; --line-3: #bdbdbd;
+    --ink: #171717; --ink-2: #383838; --muted: #5c5c5c; --faint: #636363;
+    --accent: #171717; --accent-700: #171717; --accent-50: #fff1c2; --accent-100: #f2d778; --accent-ring: rgb(255 198 41 / .6); --btn-hover: #000000; --link-line: underline; --num-bg: #ffc629; --num-ink: #171717;
+    --nav-ink: #171717; --nav-ink-2: #383838; --nav-muted: #636363; --nav-line: #d9d9d9; --nav-hover: #fff6d9; --nav-on: #ffc629; --nav-on-ink: #171717; --brand-bg: #ffc629; --brand-ink: #171717; --brand-muted: #3d2f00; --top-bg: #ffffff;
+    --lp-bar: #ffc629; --lp-bar-line: #171717; --lp-tag-ink: #171717; --lp-tag-line: #171717;
+    --hero-bg: #ffc629; --hero-ink-2: #262000; --hero-tag-bg: #171717; --hero-tag-ink: #ffffff; --hero-tag-line: #171717; --tick-bg: #ffffff; --hero-grid: transparent; --map: block; --map-street: #ffd65f; --map-water: #f7b90f;
+    --box-line: #171717; --box-shadow: none; --lp-ic-bg: #ffc629; --lp-ic: #171717; --foot-bg: #171717; --foot-ink: #ffffff; --shadow: none; --toast-bg: #171717; --toast-muted: #f2d778; --shade: 23 23 23;
+    --font: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; --radius: 4px; --r-btn: 4px; --r-field: 4px; --r-in: 4px; --r-box: 4px; --r-pill: 4px; --r-nav: 4px;
+  }
+  [data-theme="plum"] {   /* Plum: soft pink and deep plum, round shapes */
+    --bg: #fdf3f8; --soft: #fdf5f9; --soft-2: #f8e6ef; --line: #ecd7e2; --line-2: #f5e6ee; --line-3: #d9b9ca;
+    --ink: #33102a; --ink-2: #55304a; --muted: #745569; --faint: #7a5a6f;
+    --accent: #7a1f5c; --accent-700: #6a184f; --accent-50: #fbe9f2; --accent-100: #efc7dc; --accent-ring: rgb(122 31 92 / .18);
+    --nav-bg: #fbe3ee; --nav-ink: #33102a; --nav-ink-2: #55304a; --nav-muted: #7a4d69; --nav-line: #f0cddd; --nav-hover: #f6d2e2; --nav-on: #7a1f5c; --nav-on-ink: #ffffff; --top-bg: rgb(255 255 255 / .9);
+    --lp-bar: #f8cfe0; --lp-bar-ink: #33102a; --lp-bar-line: transparent; --lp-tag-ink: #4f103a; --lp-tag-line: #a8628b;
+    --hero-bg: #f8cfe0; --hero-ink: #4f103a; --hero-ink-2: #55203f; --hero-tag-bg: #7a1f5c; --hero-tag-ink: #ffffff; --hero-tag-line: transparent; --tick-bg: #ffffff; --hero-grid: transparent; --map: block; --map-street: #fbdfeb; --map-water: #f3bdd3;
+    --box-line: transparent; --box-shadow: 0 24px 50px -10px rgb(79 16 58 / .28); --lp-ic-bg: #7a1f5c; --lp-ic: #ffffff; --lp-card: #fdf0f6; --foot-bg: #4f103a; --foot-ink: #ffffff; --shadow: none; --toast-bg: #33102a; --toast-muted: #efc7dc; --shade: 51 16 42;
+    --font: "Outfit", "Segoe UI", system-ui, sans-serif; --radius: 24px; --r-btn: 22px; --r-field: 16px; --r-in: 18px; --r-box: 30px; --r-nav: 20px;
+  }
+  [data-theme="dark"] {   /* Dark: what the Dark mode button switches to */
+    color-scheme: dark;
+    --bg: #0b1020; --card: #111827; --field: #0e1628; --soft: #0f172a; --soft-2: #0b1222; --seg-on: #26334a; --seg-ink: #d5dcfe; --line: #263248; --line-2: #1c2638; --line-3: #3a4a64;
+    --ink: #e5e7eb; --ink-2: #cbd5e1; --muted: #9aa8bc; --faint: #93a1b5;
+    --accent: #818cf8; --accent-700: #a5b4fc; --accent-50: #1d2547; --accent-100: #3a4680; --accent-ring: rgb(129 140 248 / .28); --btn: #5b5ef0; --btn-hover: #4f46e5; --logo: #6366f1;
+    --ok: #75e0a7; --ok-bg: #0d2f22; --ok-line: #1f6f4a; --ok-solid: #15803d; --err: #fda29b; --err-bg: #3a1513; --err-line: #7a271a; --warn: #fdc96b; --warn-bg: #352409; --warn-line: #7a4a0b;
+    --info: #93c5fd; --info-bg: #0f1e3d; --info-line: #1e3a8a; --info-solid: #2563eb; --neutral: #c3cad8; --neutral-bg: #1e293b; --tag: #d8b4fe; --tag-bg: #33204d;
+    --rej: #b91c1c; --rej-700: #fca5a5; --rej-50: #2a0f0f; --rej-100: #5c2222; --rej-ring: rgb(248 113 113 / .25); --seg-rej: #fca5a5;
+    --nav-bg: #0f1629; --nav-ink: #f1f5f9; --nav-ink-2: #cbd5e1; --nav-muted: #94a3b8; --nav-line: #263248; --nav-hover: #1a2338; --nav-on: #232c54; --nav-on-ink: #c7d2fe; --top-bg: rgb(17 24 39 / .9);
+    --lp-bg: #0b1020; --lp-bar: #0f1629; --hero-bg: #0b1020; --hero-ink-2: #cbd5e1; --hero-grid: transparent; --map: block; --map-street: #141c33; --map-water: #0e1630; --foot-bg: #0f1629;
+    --box-shadow: 0 24px 60px rgb(0 0 0 / .45); --toast-bg: #e5e7eb; --toast-ink: #0f172a; --toast-muted: #334155; --scrim: rgb(0 0 0 / .6); --shade: 0 0 0; --glaze: 17 24 39; --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 20px rgb(0 0 0 / .35);
+  }

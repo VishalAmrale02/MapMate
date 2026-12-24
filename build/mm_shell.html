@@ -8,17 +8,18 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="theme-color" content="#4f46e5">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
 <style>
+/*MM_TOKENS*/
 /*AUD_CSS*/
 /*MM_CSS*/
 /*MM_THEME*/
 </style>
-<script>try { var t = localStorage.getItem('mapmateTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
+<script>try { var t = localStorage.getItem('mapmateTheme'); document.documentElement.setAttribute('data-theme', /^(indigo|clean|ocean|sunny|plum|dark)$/.test(t) ? t : 'indigo'); } catch (e) {}</script>
 </head>
 <body data-page="compare">
 <header class="mtop" id="mtop">
@@ -55,6 +56,7 @@
   <span class="savei hidden" id="savei" role="status" aria-live="polite"></span>
   <div class="ptools" role="toolbar" aria-label="Tools">
     <span class="mmuse" id="mmuse"></span>
+    <button type="button" class="ptb" id="themepick" title="Choose your theme"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.4-1-1.6-1-2.7 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4c0-4.500-4-8-9-8z"/><path d="M7.500 12h.01M10 7.500h.01M15 7.500h.01"/></svg></span><span class="lb">Theme</span></button>
     <button type="button" class="ptb" id="themebtn" aria-pressed="false"><span class="ic" id="themeIcon" aria-hidden="true"></span><span class="lb" id="themeLabel">Dark mode</span></button>
   </div>
 </div></div>
@@ -105,7 +107,7 @@
 <div id="toast" class="toast hidden" role="status"></div>
 <div class="login hidden" id="login"><div class="lp">
  <header class="lp-nav"><div class="lp-in"><div class="lp-brand">/*LOGO26*/<span>MapMate</span></div><span class="lp-tag">Vervotech mapping team</span></div></header>
- <section class="lp-hero"><div class="lp-in lp-grid">
+ <section class="lp-hero"><svg class="lp-map" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="wt" d="M-20 560C200 500 330 640 560 590S900 470 1130 540s230 40 340 10v200H-20z"/><g class="st"><path stroke-width="16" d="M-20 150C260 190 420 60 720 130s460 40 760-30M250-20C300 200 200 380 330 720M930-20c-60 230 60 420-20 740"/><path stroke-width="7" d="M-20 330C300 300 520 380 930 320s380 30 560 0M90-20C120 200 60 420 110 720M560-20C520 160 620 420 560 720M1240-20c40 240-50 480 10 740M-20 440C200 420 300 470 560 440M930 210c200 30 340-20 540 10M250 60 560 230M560 380 930 480"/></g></svg><div class="lp-in lp-grid">
   <div class="lp-copy">
    <span class="lp-eyebrow">Hotel matching, checked properly</span>
    <h1>Know in minutes if two hotels are the same property.</h1>
